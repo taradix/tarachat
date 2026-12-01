@@ -21,7 +21,13 @@ WORKDIR /app
 COPY uv.lock pyproject.toml ./
 RUN uv sync --frozen --inexact --no-install-project --no-install-package torch --no-install-package numpy
 
-COPY . ./
-RUN uv sync --frozen --inexact --no-install-package torch --no-install-package numpy
+# The project, editable, before its code: its commands and a .pth to /app.
+# The code then comes last with nothing run on top of it, so a code change
+# only adds that layer, without the base under it.
+COPY *.rst ./
+RUN mkdir tarachat && touch tarachat/__init__.py \
+    && uv sync --frozen --inexact --no-install-package torch --no-install-package numpy
+
+COPY --link . ./
 
 EXPOSE 80
