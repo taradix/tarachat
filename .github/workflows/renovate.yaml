@@ -6,15 +6,7 @@ on:
 
 jobs:
   auto-approve:
-    if: github.actor == 'renovate[bot]'
-    runs-on: ubuntu-latest
     permissions:
       pull-requests: write
-    steps:
-      - name: Approve Renovate PR
-        uses: juliangruber/approve-pull-request-action@v2
-        with:
-          github-token: ${{ secrets.CODEOWNER_TOKEN }}
-          number: ${{ github.event.pull_request.number }}
-          message: "Auto-approving Renovate PR"
-
+    uses: taradix/.github/.github/workflows/renovate-approve.yml@d73115600ae7ddc6e562d297b3e25f95450059c0 # v2
+    secrets: inherit

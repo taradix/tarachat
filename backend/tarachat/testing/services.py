@@ -1,10 +1,11 @@
 """Service fixtures for docker compose integration tests."""
 
+import os
 from functools import partial
 
 import httpx
 import pytest
-from pytest_xdocker.compose import ComposeServer, find_compose_files
+from pytest_xdocker.compose import ComposeServer
 from yarl import URL
 
 from tarachat.testing.http import HTTPSession
@@ -21,10 +22,15 @@ def env_file(request):
 
 @pytest.fixture(scope="session")
 def compose_server(env_file, process, request):
+    """Compose server built from source, or for the prebuilt images tagged IMAGE_TAG."""
+    root = request.config.rootpath.parent
+    names = ["compose.yml", "compose.test.yml"]
+    if not os.environ.get("IMAGE_TAG"):
+        names.append("compose.dev.yml")
     return partial(
         ComposeServer,
         env_file=env_file,
-        compose_files=find_compose_files(request.config.rootdir),
+        compose_files=[root / name for name in names],
         process=process,
     )
 
