@@ -19,7 +19,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@d73115600ae7ddc6e562d297b3e25f95450059c0 # v2
+        uses: taradix/.github/actions/setup-uv-env@684c4bf00077a5854e716f6bc94a57bd68928c17 # v2
         with:
           extras: check
           working-directory: backend
@@ -32,7 +32,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/build-images.yml@d73115600ae7ddc6e562d297b3e25f95450059c0 # v2
+    uses: taradix/.github/.github/workflows/build-images.yml@684c4bf00077a5854e716f6bc94a57bd68928c17 # v2
     with:
       runs-on: ubuntu-24.04-arm
 
@@ -50,7 +50,7 @@ jobs:
           submodules: true
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@d73115600ae7ddc6e562d297b3e25f95450059c0 # v2
+        uses: taradix/.github/actions/setup-uv-env@684c4bf00077a5854e716f6bc94a57bd68928c17 # v2
         with:
           extras: test
           working-directory: backend
