@@ -7,3 +7,6 @@ env/
 # Lint checker
 node_modules/
 .coverage
+
+# pytest-xprocess state
+.xprocess/

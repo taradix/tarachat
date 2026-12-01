@@ -23,6 +23,11 @@
       "description": "Jetson Orin (NVIDIA) libraries require Python 3.12",
       "matchPackageNames": ["python"],
       "allowedVersions": "<3.13"
+    },
+    {
+      "description": "The image's Node and the .nvmrc that development and CI use move together.",
+      "matchDepNames": ["node"],
+      "groupName": "node"
     }
   ]
 }

@@ -1,4 +1,6 @@
 FROM dustynv/pytorch:2.7-r36.4.0-cu128-24.04
+# Links the ghcr package to the repository.
+LABEL org.opencontainers.image.source=https://github.com/taradix/tarachat
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

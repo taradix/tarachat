@@ -28,26 +28,27 @@ check: $(NODE_MODULES)
 	@echo "==> Linting docker compose files..."
 	@npm run lint
 
-COMPOSE_DEV = docker compose -f compose.yml -f compose.dev.yml
+COMPOSE_DEV = docker compose -f compose.yml -f compose.test.yml -f compose.dev.yml
 
 .PHONY: dev
 dev:
-	@$(COMPOSE_DEV) up -d
+	@$(COMPOSE_DEV) up -d --build
 	@echo ""
 	@echo "Application started! (development)"
 	@echo "Frontend: https://localhost"
 	@echo "API Docs: https://localhost/api/docs"
 
+# The images of the checked-out commit, which CI tagged with its SHA.
+deploy undeploy: export IMAGE_TAG ?= $(shell git rev-parse HEAD)
+
 .PHONY: deploy
 deploy:
-	@echo "==> Pulling external images..."
+	@echo "==> Pulling images..."
 	@docker compose pull --quiet
-	@echo "==> Building images..."
-	@docker compose build --pull
 	@echo "==> Stopping and recreating services..."
 	@docker compose up --detach --remove-orphans --wait
-	@echo "==> Removing dangling images..."
-	@docker image prune --force
+	@echo "==> Removing unused images older than a week..."
+	@docker image prune --all --force --filter "until=168h"
 	@echo "==> Deployment complete!"
 	@docker compose ps
 

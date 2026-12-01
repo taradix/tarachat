@@ -1,16 +1,13 @@
+# Development overrides on top of compose.test.yml: builds the images from
+# source and reloads the backend on change. CI builds with it too.
 name: tarachat-test
-include:
-  - path: ./taracert/compose.dev.yml
+
 services:
   backend:
+    build: backend
     volumes:
       - ./backend/tarachat:/app/tarachat
     command: uvicorn --host=0.0.0.0 --port=80 tarachat.app:app --log-config=/app/log-config.dev.yaml --reload
 
   frontend:
-    image: node:26-alpine
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    command: npm run dev -- --host
-    working_dir: /app
+    build: frontend

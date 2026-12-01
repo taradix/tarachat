@@ -20,11 +20,11 @@ Quick Start
 
 .. code-block:: bash
 
-   # Start the application
-   docker compose up --build
+   # Build the images from source and start the application
+   make dev
 
    # Wait for "RAG system initialized successfully" in logs
-   docker compose logs -f backend
+   docker compose -f compose.yml -f compose.test.yml -f compose.dev.yml logs -f backend
 
 **Access the application:**
 
@@ -82,9 +82,9 @@ Or use the Makefile:
 
 .. code-block:: bash
 
-   make deploy       # Deploy
+   make deploy       # Deploy the images CI published for the checked-out commit
    make undeploy     # Stop
-   make dev          # Start in development mode
+   make dev          # Build from source and start in development mode
    make clean        # Clean all
 
 Example Usage
@@ -130,7 +130,7 @@ Frontend
 
    cd frontend
    npm install
-   npm run dev
+   npm run dev       # proxies /api to the backend above, on localhost:8000
 
 How RAG Works
 -------------

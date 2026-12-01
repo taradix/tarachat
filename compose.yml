@@ -3,7 +3,7 @@ include:
   - path: ./taracert/compose.yml
 services:
   backend:
-    build: backend
+    image: ghcr.io/taradix/tarachat-backend:${IMAGE_TAG:-dev}
     depends_on:
       ollama:
         condition: service_healthy
@@ -41,7 +41,7 @@ services:
       stack: 67108864
 
   frontend:
-    build: frontend
+    image: ghcr.io/taradix/tarachat-frontend:${IMAGE_TAG:-dev}
     networks:
       default:
         aliases:

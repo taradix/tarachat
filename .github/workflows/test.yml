@@ -16,24 +16,33 @@ jobs:
       - name: Set up Node environment
         uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version-file: .nvmrc
 
       - name: Set up Python environment
-        uses: ./.github/actions/setup-uv-env
+        uses: taradix/.github/actions/setup-uv-env@9e5b9a28598b48e49e2213537c1d7e003b451038 # v2
         with:
           extras: check
-          python-version: "3.12"
           working-directory: backend
 
       - name: Run check target
         run: make check
 
+  # On ARM64, the architecture of the Jetson that runs them.
+  images:
+    permissions:
+      contents: read
+      packages: write
+    uses: taradix/.github/.github/workflows/build-images.yml@build-runs-on
+    with:
+      runs-on: ubuntu-24.04-arm
+
+  # Without compose.dev.yml (IMAGE_TAG). The integration tests only start
+  # nginx and certbot, not the images, so they run here without waiting for
+  # them; the backend and ollama need an nvidia runtime.
   backend-test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ['3.12']
-      fail-fast: false
+    env:
+      IMAGE_TAG: ${{ github.sha }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -41,62 +50,28 @@ jobs:
           submodules: true
 
       - name: Set up Python environment
-        uses: ./.github/actions/setup-uv-env
+        uses: taradix/.github/actions/setup-uv-env@9e5b9a28598b48e49e2213537c1d7e003b451038 # v2
         with:
           extras: test
-          python-version: ${{ matrix.python-version }}
           working-directory: backend
 
       - name: Run backend test target
         working-directory: backend
         run: make test
 
-      - name: "Upload coverage data"
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-data-${{ matrix.python-version }}
-          path: backend/.coverage.*
-          if-no-files-found: ignore
-          include-hidden-files: true
-
-  backend-coverage:
-    runs-on: ubuntu-latest
-    needs: backend-test
-
-    steps:
-      - name: Check out
-        uses: actions/checkout@v7
-
-      - name: Set up Python environment
-        uses: ./.github/actions/setup-uv-env
-        with:
-          extras: test
-          python-version: "3.12"
-          working-directory: backend
-
-      - name: Download coverage data
-        uses: actions/download-artifact@v8
-        with:
-          path: backend
-          pattern: coverage-data-*
-          merge-multiple: true
-
       - name: Run coverage target
+        working-directory: backend
         run: make coverage
 
-      - name: Upload HTML report if check failed.
+      - name: Upload HTML report on failure
         uses: actions/upload-artifact@v7
         with:
           name: backend-report
-          path: htmlcov
+          path: backend/htmlcov
         if: ${{ failure() }}
 
   frontend-test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: ['22', '24', '26']
-      fail-fast: false
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -104,32 +79,21 @@ jobs:
       - name: Set up Node environment
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Run test target
-        working-directory: frontend
-        run: make test
-
-  frontend-coverage:
-    runs-on: ubuntu-latest
-    needs: frontend-test
-
-    steps:
-      - name: Check out
-        uses: actions/checkout@v7
-
-      - name: Set up Node environment
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
+          node-version-file: .nvmrc
 
       - name: Run coverage target
         working-directory: frontend
         run: make coverage
 
-      - name: Upload HTML report if check failed.
+      - name: Upload HTML report on failure
         uses: actions/upload-artifact@v7
         with:
           name: frontend-report
-          path: coverage
+          path: frontend/coverage
         if: ${{ failure() }}
+
+  server-deploy:
+    if: github.event_name == 'push'
+    needs: [check, images, backend-test, frontend-test]
+    uses: ./.github/workflows/server-deploy.yml
+    secrets: inherit
