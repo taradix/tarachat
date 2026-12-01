@@ -104,5 +104,3 @@ async def get_document(
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="{filename}"'},
     )
-
-# Build cache test: a code-only change (reverted next).
