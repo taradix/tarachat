@@ -18,6 +18,14 @@ class TestHealthEndpoint:
         data = response.json()
         assert data["status"] == "healthy"
 
+    def test_unhealthy_when_check_fails(self, client, fake_rag, monkeypatch):
+        def fail():
+            raise RuntimeError("Ollama is down")
+        monkeypatch.setattr(fake_rag, "check", fail)
+        response = client.get("/health")
+        assert response.status_code == 503
+        assert response.json()["status"] == "unhealthy"
+
 
 def _parse_sse_events(response_text: str) -> list:
     """Parse SSE events from response text."""

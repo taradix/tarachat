@@ -22,6 +22,9 @@ class FakeRAGSystem:
     def reset_vector_store(self):
         pass
 
+    def check(self):
+        pass
+
     def chat(self, message: str, conversation_history: list | None = None):
         yield {"type": "token", "content": f"Echo: {message}"}
         yield {"type": "sources", "sources": ["doc1"]}

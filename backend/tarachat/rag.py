@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 import faiss
+import httpx
 import torch
 from attrs import define, field
 from langchain_community.docstore.in_memory import InMemoryDocstore
@@ -45,6 +46,7 @@ class RAGProtocol(Protocol):
     def retrieve_documents(self, query: str, k: int | None = None) -> list[Document]: ...
     def reset_vector_store(self) -> None: ...
     def chat(self, message: str, conversation_history: list[dict] | None = None) -> Generator[dict, None, None]: ...
+    def check(self) -> None: ...
 
 
 def _detect_device() -> str:
@@ -287,9 +289,18 @@ class OllamaGenerator:
 
     settings: Settings
 
+    def check(self) -> None:
+        """Raise unless Ollama answers and has pulled the model."""
+        response = httpx.get(f"{self.settings.ollama_url}/api/tags", timeout=5)
+        response.raise_for_status()
+        names = {m["name"] for m in response.json().get("models", [])}
+        model = self.settings.ollama_model
+        # Ollama names an untagged model "<name>:latest".
+        if model not in names and f"{model}:latest" not in names:
+            raise RuntimeError(f"Ollama hasn't pulled {model}")
+
     def stream(self, messages: list[dict]) -> Generator[str, None, None]:
         """Send *messages* to Ollama and yield content tokens as they arrive."""
-        import httpx
         payload = {
             "model": self.settings.ollama_model,
             "messages": messages,
@@ -460,6 +471,11 @@ class RAGPipeline:
         path = Path(self.settings.vector_store_path)
         path.mkdir(parents=True, exist_ok=True)
         self.retriever.vector_store.save_local(str(path))
+
+    def check(self) -> None:
+        """Raise unless chat can answer: demo mode doesn't need Ollama."""
+        if not self.settings.demo_mode and self.generator is not None:
+            self.generator.check()
 
     def chat(
         self, message: str, conversation_history: list[dict] | None = None,

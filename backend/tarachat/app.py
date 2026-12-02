@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from tarachat import pdf
 from tarachat.config import get_settings
@@ -61,8 +61,13 @@ async def root():
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
-async def health_check():
-    """Health check endpoint."""
+def health_check(rag: RAGProtocol = Depends(get_rag_system)):
+    """Healthy only when chat can answer, so the probe sees Ollama being down."""
+    try:
+        rag.check()
+    except Exception as e:
+        logger.warning(f"Health check failed: {e}")
+        return JSONResponse(HealthResponse(status="unhealthy").model_dump(), status_code=503)
     return HealthResponse(status="healthy")
 
 
