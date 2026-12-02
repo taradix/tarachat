@@ -8,6 +8,7 @@ from langchain_core.documents import Document
 from tarachat.config import Settings
 from tarachat.models import ChatMessage
 from tarachat.rag import (
+    OllamaGenerator,
     PromptBuilder,
     RAGPipeline,
     Reranker,
@@ -349,3 +350,39 @@ class TestRAGPipeline:
         pipeline.retriever.vector_store.similarity_search_with_score.assert_called_once_with(
             "hello", k=pipeline.settings.top_k
         )
+
+
+def _tags(monkeypatch, *names):
+    """Make Ollama's /api/tags list *names*."""
+    import httpx
+    request = httpx.Request("GET", "http://ollama/api/tags")
+    response = httpx.Response(200, json={"models": [{"name": n} for n in names]}, request=request)
+    monkeypatch.setattr(httpx, "get", lambda url, timeout: response)
+
+
+class TestOllamaGeneratorCheck:
+    def test_passes_when_model_pulled(self, monkeypatch):
+        _tags(monkeypatch, "qwen2.5:3b")
+        OllamaGenerator(settings=Settings(ollama_model="qwen2.5:3b")).check()
+
+    def test_untagged_model_matches_latest(self, monkeypatch):
+        _tags(monkeypatch, "qwen2.5:latest")
+        OllamaGenerator(settings=Settings(ollama_model="qwen2.5")).check()
+
+    def test_raises_when_model_missing(self, monkeypatch):
+        _tags(monkeypatch, "llama3:8b")
+        with pytest.raises(RuntimeError, match="hasn't pulled"):
+            OllamaGenerator(settings=Settings(ollama_model="qwen2.5:3b")).check()
+
+
+class TestRAGPipelineCheck:
+    def test_checks_generator(self, pipeline):
+        pipeline.generator = MagicMock()
+        pipeline.check()
+        pipeline.generator.check.assert_called_once()
+
+    def test_demo_mode_skips_generator(self, pipeline):
+        pipeline.settings.demo_mode = True
+        pipeline.generator = MagicMock()
+        pipeline.check()
+        pipeline.generator.check.assert_not_called()
