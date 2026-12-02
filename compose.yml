@@ -41,6 +41,36 @@ services:
       memlock: -1
       stack: 67108864
 
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.29.1
+    volumes:
+      - ./blackbox_exporter/config.yml:/etc/blackbox_exporter/config.yml:ro
+    networks:
+      default:
+        aliases:
+          - tarachat-blackbox-exporter
+    restart: always
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks:
+      default:
+        aliases:
+          - tarachat-cadvisor
+    command:
+      - '--docker_only=true'
+      - '--enable_metrics=cpu,memory,network'
+    restart: always
+    devices:
+      - /dev/kmsg
+    privileged: true
+
   frontend:
     image: ghcr.io/taradix/tarachat-frontend:${IMAGE_TAG:-dev}
     networks:
@@ -71,6 +101,38 @@ services:
           - tarachat-nginx
     restart: always
 
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.3
+    depends_on:
+      nginx:
+        condition: service_started
+    networks:
+      default:
+        aliases:
+          - tarachat-nginx-exporter
+    command:
+      - '-nginx.scrape-uri=http://tarachat-nginx:8080/nginx_status'
+    restart: always
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro,rslave
+    networks:
+      default:
+        aliases:
+          - tarachat-node-exporter
+    command:
+      - '--path.rootfs=/host'
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|run)($|/)"
+      - "--collector.filesystem.fs-types-exclude=^(sysfs|proc|auto|cgroup.*|tmpfs|devpts|nsfs|overlay)$"
+    restart: always
+    pid: host
+
   ollama:
     image: dustynv/ollama:r36.4.0
     volumes:
@@ -95,6 +157,26 @@ services:
       memlock: -1
       stack: 67108864
 
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    # Published on the LAN, so taramonit can federate it from another host.
+    ports:
+      - '${PROMETHEUS_BIND:-}:${PROMETHEUS_PORT:-9090}:9090'
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    networks:
+      default:
+        aliases:
+          - tarachat-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+    restart: always
+
 networks:
   default:
     driver: bridge
@@ -110,3 +192,4 @@ volumes:
   backend-data:
   backend-docs:
   ollama-models:
+  prometheus-data:

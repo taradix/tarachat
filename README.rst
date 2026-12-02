@@ -40,6 +40,20 @@ Prerequisites
 - At least 8GB RAM (for running the LLM)
 - ~3GB disk space for model downloads
 
+Monitoring
+----------
+
+The stack runs a Prometheus on port 9090 that taramonit federates. The Jetson
+metrics (temperatures, GPU load, memory) come from `jetson-exporter
+<https://github.com/GDWR/jetson_exporter>`_, which runs on the host because it
+reads the host's ``tegrastats``. Install it once on the Jetson:
+
+.. code-block:: bash
+
+   wget https://github.com/GDWR/jetson_exporter/releases/download/v0.3.1/jetson-exporter_0.3.1_arm64.deb
+   sudo dpkg -i jetson-exporter_0.3.1_arm64.deb
+   rm jetson-exporter_0.3.1_arm64.deb
+
 Technology Stack
 ----------------
 
