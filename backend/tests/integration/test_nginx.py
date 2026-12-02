@@ -11,9 +11,9 @@ def test_nginx_redirects_http_to_https(nginx_service):
     assert response.headers["location"] == f"https://{nginx_service.ip}/api/health"
 
 
-def test_nginx_status(nginx_client):
-    """The nginx service should expose its status to private networks."""
-    response = nginx_client.get("/nginx_status")
+def test_nginx_status(nginx_service):
+    """The nginx service should expose its status on the internal port."""
+    response = httpx.get(f"http://{nginx_service.ip}:8080/nginx_status")
 
     assert response.status_code == 200
     assert "Active connections" in response.text
