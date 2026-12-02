@@ -132,6 +132,7 @@ services:
       - "--collector.filesystem.fs-types-exclude=^(sysfs|proc|auto|cgroup.*|tmpfs|devpts|nsfs|overlay)$"
     restart: always
     pid: host
+    uts: host
 
   ollama:
     image: dustynv/ollama:r36.4.0
