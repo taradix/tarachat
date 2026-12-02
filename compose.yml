@@ -132,7 +132,6 @@ services:
       - "--collector.filesystem.fs-types-exclude=^(sysfs|proc|auto|cgroup.*|tmpfs|devpts|nsfs|overlay)$"
     restart: always
     pid: host
-    # The host's hostname as nodename, which Grafana's Nodename dropdown lists, instead of the container ID.
     uts: host
 
   ollama:
