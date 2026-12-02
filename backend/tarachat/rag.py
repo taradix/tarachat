@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 import faiss
+import httpx
 import torch
 from attrs import define, field
 from langchain_community.docstore.in_memory import InMemoryDocstore
@@ -290,7 +291,6 @@ class OllamaGenerator:
 
     def check(self) -> None:
         """Raise unless Ollama answers and has pulled the model."""
-        import httpx
         response = httpx.get(f"{self.settings.ollama_url}/api/tags", timeout=5)
         response.raise_for_status()
         names = {m["name"] for m in response.json().get("models", [])}
@@ -301,7 +301,6 @@ class OllamaGenerator:
 
     def stream(self, messages: list[dict]) -> Generator[str, None, None]:
         """Send *messages* to Ollama and yield content tokens as they arrive."""
-        import httpx
         payload = {
             "model": self.settings.ollama_model,
             "messages": messages,
