@@ -2,6 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from langchain_core.documents import Document
 
@@ -354,7 +355,6 @@ class TestRAGPipeline:
 
 def _tags(monkeypatch, *names):
     """Make Ollama's /api/tags list *names*."""
-    import httpx
     request = httpx.Request("GET", "http://ollama/api/tags")
     response = httpx.Response(200, json={"models": [{"name": n} for n in names]}, request=request)
     monkeypatch.setattr(httpx, "get", lambda url, timeout: response)
