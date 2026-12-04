@@ -27,11 +27,11 @@ jobs:
       - name: Run check target
         run: make check
 
-  # On ARM64, the architecture of the Jetson that runs the images: builds
-  # them, runs the tests, and on main pushes those same images as candidates
-  # for promote. The integration tests only start nginx and certbot, since the
-  # backend and ollama need an nvidia runtime.
-  backend-test:
+  # Builds the images on ARM64, the architecture of the Jetson that runs
+  # them, and on main pushes them as candidates for promote. No test runs
+  # them, since the backend and ollama need an nvidia runtime, so pull
+  # requests only check that they build.
+  images:
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
@@ -45,7 +45,21 @@ jobs:
           submodules: true
 
       - name: Build images
-        uses: taradix/.github/actions/build-images@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
+        uses: taradix/.github/actions/build-images@af81efe3083e8c603a833039b815267c3578aca9 # v2
+        with:
+          output: ${{ github.event_name == 'push' && 'registry' || 'cacheonly' }}
+
+  # On ARM64 too, like production. With IMAGE_TAG, so nothing builds: the
+  # integration tests only start nginx and certbot.
+  backend-test:
+    runs-on: ubuntu-24.04-arm
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Set up Python environment
         uses: taradix/.github/actions/setup-uv-env@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
@@ -60,10 +74,6 @@ jobs:
       - name: Run coverage target
         working-directory: backend
         run: make coverage
-
-      - name: Push images
-        if: github.event_name == 'push'
-        uses: taradix/.github/actions/push-images@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
 
       - name: Upload HTML report on failure
         uses: actions/upload-artifact@v7
@@ -99,7 +109,7 @@ jobs:
   # deletes them after 30 days, GitHub's re-run window.
   promote:
     if: github.event_name == 'push'
-    needs: [check, backend-test, frontend-test]
+    needs: [images, check, backend-test, frontend-test]
     permissions:
       contents: read
       packages: write
