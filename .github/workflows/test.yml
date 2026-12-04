@@ -19,7 +19,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@c079c897759d3f16d109670e6ddeeab770eb4ffa # v2
+        uses: taradix/.github/actions/setup-uv-env@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
         with:
           extras: check
           working-directory: backend
@@ -27,15 +27,27 @@ jobs:
       - name: Run check target
         run: make check
 
-  # On ARM64, the architecture of the Jetson that runs them.
+  # Builds the images on ARM64, the architecture of the Jetson that runs
+  # them, and on main pushes them as candidates for promote.
   images:
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/build-images.yml@c079c897759d3f16d109670e6ddeeab770eb4ffa # v2
-    with:
-      runs-on: ubuntu-24.04-arm
-      tag: ${{ github.sha }}-candidate
+    env:
+      IMAGE_TAG: ${{ github.sha }}-candidate
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Build images
+        uses: taradix/.github/actions/build-images@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
+
+      - name: Push images
+        if: github.event_name == 'push'
+        uses: taradix/.github/actions/push-images@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
 
   # With IMAGE_TAG, so nothing builds. The integration tests only start nginx
   # and certbot, not the images, so they run here without waiting for them;
@@ -51,7 +63,7 @@ jobs:
           submodules: true
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@c079c897759d3f16d109670e6ddeeab770eb4ffa # v2
+        uses: taradix/.github/actions/setup-uv-env@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
         with:
           extras: test
           working-directory: backend
@@ -93,18 +105,19 @@ jobs:
           path: frontend/coverage
         if: ${{ failure() }}
 
-  # After the tests, pass or fail: gives the candidates the commit SHA when
-  # they passed on main, and removes the -candidate tags either way.
+  # Once every job passed on main, gives the candidates the commit SHA for
+  # server-deploy. A failed job leaves them for a re-run, and cleanup-images
+  # deletes them after 30 days, GitHub's re-run window.
   promote:
-    if: always()
+    if: github.event_name == 'push'
     needs: [images, check, backend-test, frontend-test]
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/promote-images.yml@c079c897759d3f16d109670e6ddeeab770eb4ffa # v2
+    uses: taradix/.github/.github/workflows/promote-images.yml@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
     with:
-      from: ${{ needs.images.outputs.tag }}
-      promote: ${{ github.event_name == 'push' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+      from: ${{ github.sha }}-candidate
+      promote: true
 
   server-deploy:
     if: github.event_name == 'push'
