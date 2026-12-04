@@ -45,7 +45,7 @@ jobs:
           submodules: true
 
       - name: Build images
-        uses: taradix/.github/actions/build-images@af81efe3083e8c603a833039b815267c3578aca9 # v2
+        uses: taradix/.github/actions/build-images@395931f4540f03ecf1424f5634524647a01737e0 # v2
         with:
           output: ${{ github.event_name == 'push' && 'registry' || 'cacheonly' }}
 
@@ -113,10 +113,9 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/promote-images.yml@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
+    uses: taradix/.github/.github/workflows/promote-images.yml@395931f4540f03ecf1424f5634524647a01737e0 # v2
     with:
       from: ${{ github.sha }}-candidate
-      promote: true
 
   server-deploy:
     if: github.event_name == 'push'
