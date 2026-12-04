@@ -32,7 +32,7 @@ jobs:
   # them, since the backend and ollama need an nvidia runtime, so pull
   # requests only check that they build.
   images:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
       packages: write
@@ -52,7 +52,7 @@ jobs:
   # On ARM64 too, like production. With IMAGE_TAG, so nothing builds: the
   # integration tests only start nginx and certbot.
   backend-test:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     env:
       IMAGE_TAG: ${{ github.sha }}
     steps:
