@@ -5,7 +5,7 @@ from functools import partial
 
 import httpx
 import pytest
-from pytest_xdocker.compose import ComposeServer
+from pytest_xdocker.compose import ComposeServer, PullPolicy
 from yarl import URL
 
 from tarachat.testing.http import HTTPSession
@@ -17,20 +17,20 @@ def env_file(request):
     env_file = request.config.cache.makedir("tarachat") / "env"
     with env_file.open("w") as f:
         f.write("SERVER_HOSTNAME=test.local\n")
+        f.write("CERT_SELF_SIGNED=1\n")
     return env_file
 
 
 @pytest.fixture(scope="session")
 def compose_server(env_file, process, request):
     """Compose server built from source, or for the prebuilt images tagged IMAGE_TAG."""
-    root = request.config.rootpath.parent
-    names = ["compose.yml", "compose.test.yml"]
-    if not os.environ.get("IMAGE_TAG"):
-        names.append("compose.dev.yml")
+    image_tag = os.environ.get("IMAGE_TAG")
     return partial(
         ComposeServer,
         env_file=env_file,
-        compose_files=[root / name for name in names],
+        compose_files=[request.config.rootpath.parent / "compose.yml"],
+        build=not image_tag,
+        pull=PullPolicy.MISSING if image_tag else None,
         process=process,
     )
 

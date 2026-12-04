@@ -1,5 +1,0 @@
-# Test overrides of compose.yml, for the images under test (IMAGE_TAG).
-name: tarachat-test
-
-include:
-  - path: ./taracert/compose.dev.yml
