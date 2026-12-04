@@ -21,10 +21,10 @@ Quick Start
 .. code-block:: bash
 
    # Build the images from source and start the application
-   make dev
+   CERT_SELF_SIGNED=1 docker compose up -d --build
 
    # Wait for "RAG system initialized successfully" in logs
-   docker compose -f compose.yml -f compose.test.yml -f compose.dev.yml logs -f backend
+   docker compose logs -f backend
 
 **Access the application:**
 
@@ -98,7 +98,6 @@ Or use the Makefile:
 
    make deploy       # Deploy the images CI published for the checked-out commit
    make undeploy     # Stop
-   make dev          # Build from source and start in development mode
    make clean        # Clean all
 
 Example Usage

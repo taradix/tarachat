@@ -1,9 +1,14 @@
-name: tarachat
+# Safe anywhere: development and tests use this file alone, building the
+# images from source. Production adds its overrides with COMPOSE_FILE in
+# its .env.
+name: tarachat-dev
+
 include:
   - path: ./taracert/compose.yml
 services:
   backend:
     image: ghcr.io/taradix/tarachat-backend:${IMAGE_TAG:-dev}
+    build: backend
     depends_on:
       ollama:
         condition: service_healthy
@@ -40,6 +45,11 @@ services:
     ulimits:
       memlock: -1
       stack: 67108864
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend/tarachat
+          target: /app/tarachat
 
   blackbox-exporter:
     image: prom/blackbox-exporter:v0.29.1
@@ -73,6 +83,7 @@ services:
 
   frontend:
     image: ghcr.io/taradix/tarachat-frontend:${IMAGE_TAG:-dev}
+    build: frontend
     networks:
       default:
         aliases:
@@ -181,12 +192,6 @@ services:
 networks:
   default:
     driver: bridge
-    driver_opts:
-      com.docker.network.bridge.name: br-tarachat
-    ipam:
-      driver: default
-      config:
-        - subnet: ${IPV4_NETWORK:-172.22.1}.0/24
 
 volumes:
   backend-cache:

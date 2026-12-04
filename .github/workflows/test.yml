@@ -19,7 +19,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@d65ea053b827247c3088e166f2c7e76591da1d68 # v2
+        uses: taradix/.github/actions/setup-uv-env@e40f48da6b93211dd29fd5084d6fa018fae4d409 # v2
         with:
           extras: check
           working-directory: backend
@@ -32,13 +32,14 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/build-images.yml@d65ea053b827247c3088e166f2c7e76591da1d68 # v2
+    uses: taradix/.github/.github/workflows/build-images.yml@e40f48da6b93211dd29fd5084d6fa018fae4d409 # v2
     with:
       runs-on: ubuntu-24.04-arm
+      tag: ${{ github.sha }}-candidate
 
-  # Without compose.dev.yml (IMAGE_TAG). The integration tests only start
-  # nginx and certbot, not the images, so they run here without waiting for
-  # them; the backend and ollama need an nvidia runtime.
+  # With IMAGE_TAG, so nothing builds. The integration tests only start nginx
+  # and certbot, not the images, so they run here without waiting for them;
+  # the backend and ollama need an nvidia runtime.
   backend-test:
     runs-on: ubuntu-latest
     env:
@@ -50,7 +51,7 @@ jobs:
           submodules: true
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@d65ea053b827247c3088e166f2c7e76591da1d68 # v2
+        uses: taradix/.github/actions/setup-uv-env@e40f48da6b93211dd29fd5084d6fa018fae4d409 # v2
         with:
           extras: test
           working-directory: backend
@@ -92,8 +93,21 @@ jobs:
           path: frontend/coverage
         if: ${{ failure() }}
 
+  # After the tests, pass or fail: gives the candidates the commit SHA when
+  # they passed on main, and removes the -candidate tags either way.
+  promote:
+    if: always()
+    needs: [images, check, backend-test, frontend-test]
+    permissions:
+      contents: read
+      packages: write
+    uses: taradix/.github/.github/workflows/promote-images.yml@e40f48da6b93211dd29fd5084d6fa018fae4d409 # v2
+    with:
+      from: ${{ needs.images.outputs.tag }}
+      promote: ${{ github.event_name == 'push' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+
   server-deploy:
     if: github.event_name == 'push'
-    needs: [check, images, backend-test, frontend-test]
+    needs: [check, backend-test, frontend-test, promote]
     uses: ./.github/workflows/server-deploy.yml
     secrets: inherit
