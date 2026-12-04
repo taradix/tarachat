@@ -32,7 +32,7 @@ jobs:
   # for promote. The integration tests only start nginx and certbot, since the
   # backend and ollama need an nvidia runtime.
   backend-test:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     permissions:
       contents: read
       packages: write
