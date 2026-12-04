@@ -100,7 +100,6 @@ services:
       frontend:
         condition: service_started
     volumes:
-      - certbot-www:/web:ro
       - certbot-certs:/etc/letsencrypt:ro
       - ./nginx/conf.d/:/etc/nginx/conf.d/:ro
     ports:
