@@ -27,9 +27,11 @@ jobs:
       - name: Run check target
         run: make check
 
-  # Builds the images on ARM64, the architecture of the Jetson that runs
-  # them, and on main pushes them as candidates for promote.
-  images:
+  # On ARM64, the architecture of the Jetson that runs the images: builds
+  # them, runs the tests, and on main pushes those same images as candidates
+  # for promote. The integration tests only start nginx and certbot, since the
+  # backend and ollama need an nvidia runtime.
+  backend-test:
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
@@ -45,23 +47,6 @@ jobs:
       - name: Build images
         uses: taradix/.github/actions/build-images@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
 
-      - name: Push images
-        if: github.event_name == 'push'
-        uses: taradix/.github/actions/push-images@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
-
-  # With IMAGE_TAG, so nothing builds. The integration tests only start nginx
-  # and certbot, not the images, so they run here without waiting for them;
-  # the backend and ollama need an nvidia runtime.
-  backend-test:
-    runs-on: ubuntu-latest
-    env:
-      IMAGE_TAG: ${{ github.sha }}
-    steps:
-      - name: Check out
-        uses: actions/checkout@v7
-        with:
-          submodules: true
-
       - name: Set up Python environment
         uses: taradix/.github/actions/setup-uv-env@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
         with:
@@ -75,6 +60,10 @@ jobs:
       - name: Run coverage target
         working-directory: backend
         run: make coverage
+
+      - name: Push images
+        if: github.event_name == 'push'
+        uses: taradix/.github/actions/push-images@2f952f638f9423d4811cd8d041c4c644565e0f22 # v2
 
       - name: Upload HTML report on failure
         uses: actions/upload-artifact@v7
@@ -110,7 +99,7 @@ jobs:
   # deletes them after 30 days, GitHub's re-run window.
   promote:
     if: github.event_name == 'push'
-    needs: [images, check, backend-test, frontend-test]
+    needs: [check, backend-test, frontend-test]
     permissions:
       contents: read
       packages: write
