@@ -1,5 +1,8 @@
 """Integration tests for the nginx service."""
 
+import socket
+import ssl
+
 import httpx
 
 
@@ -24,3 +27,17 @@ def test_nginx_proxies_api(nginx_client):
     response = nginx_client.get("/api/health")
 
     assert response.status_code == 502
+
+
+def test_nginx_accepts_proxy_protocol(nginx_service):
+    """The nginx service should serve HTTPS after a PROXY protocol header on 8443."""
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    with socket.create_connection((nginx_service.ip, 8443), timeout=10) as sock:
+        sock.sendall(b"PROXY TCP4 203.0.113.7 127.0.0.1 12345 8443\r\n")
+        with context.wrap_socket(sock) as tls:
+            tls.sendall(b"GET /api/health HTTP/1.1\r\nHost: test.local\r\nConnection: close\r\n\r\n")
+            status_line = tls.recv(1024).split(b"\r\n")[0]
+
+    assert status_line == b"HTTP/1.1 502 Bad Gateway"
