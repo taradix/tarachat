@@ -46,7 +46,8 @@ function Chat() {
     setMessages((prev) => [...prev, assistantMessage]);
 
     try {
-      const history = messages.map((msg) => ({
+      // Backend only reads the last conversation_history_size (6) turns; send no more.
+      const history = messages.slice(-6).map((msg) => ({
         role: msg.role,
         content: msg.content,
       }));

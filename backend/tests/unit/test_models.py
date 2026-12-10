@@ -42,6 +42,14 @@ class TestChatRequest:
         with pytest.raises(ValidationError):
             ChatRequest(message="")
 
+    def test_too_long_message_raises(self):
+        with pytest.raises(ValidationError):
+            ChatRequest(message="x" * 4001)
+
+    def test_too_long_history_content_raises(self):
+        with pytest.raises(ValidationError):
+            ChatRequest(message="Hi", conversation_history=[{"role": "user", "content": "x" * 8001}])
+
     def test_missing_message_raises(self):
         with pytest.raises(ValidationError):
             ChatRequest()
