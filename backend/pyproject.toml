@@ -119,6 +119,7 @@ ignore = [
 # Pytest options:
 #   https://docs.pytest.org/en/6.2.x/reference.html#ini-options-ref
 [tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
 addopts = [
     "--doctest-modules",
     "--doctest-glob=*.rst",
