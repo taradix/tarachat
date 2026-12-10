@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Message } from '../types';
 import { sendMessageStream } from '../api';
+import { MAX_HISTORY_MESSAGES } from '../limits';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
 import './Chat.css';
@@ -46,8 +47,8 @@ function Chat() {
     setMessages((prev) => [...prev, assistantMessage]);
 
     try {
-      // Backend only reads the last conversation_history_size (6) turns; send no more.
-      const history = messages.slice(-6).map((msg) => ({
+      // Backend only reads the last turns; send no more.
+      const history = messages.slice(-MAX_HISTORY_MESSAGES).map((msg) => ({
         role: msg.role,
         content: msg.content,
       }));
