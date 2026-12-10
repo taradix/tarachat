@@ -14,15 +14,10 @@ _DIM = 8
 
 @pytest.fixture
 def embeddings():
-    """Minimal embeddings stub accepted by LangChain's FAISS.
-
-    LangChain's FAISS calls the embedding object as a callable — ``emb(texts)``
-    — when it is not a recognised ``Embeddings`` instance.  Setting
-    ``side_effect`` ensures the mock returns correctly shaped vectors.
-    """
+    """Minimal embeddings stub returning correctly shaped vectors."""
     m = MagicMock()
     m.embed_query.return_value = [0.1] * _DIM
-    m.side_effect = lambda text: [0.1] * _DIM
+    m.embed_documents.side_effect = lambda texts: [[0.1] * _DIM for _ in texts]
     return m
 
 
@@ -32,13 +27,13 @@ class TestVectorStorePersistence:
         path = tmp_path / "vs"
         _load_vector_store(path, embeddings)
         assert (path / "index.faiss").exists()
-        assert (path / "index.pkl").exists()
+        assert (path / "documents.json").exists()
 
     def test_warm_start_loads_existing_index(self, tmp_path, embeddings):
         """A second load reads the saved index rather than creating a new one."""
         path = tmp_path / "vs"
         store = _load_vector_store(path, embeddings)
-        store.add_texts(["hello world"])
+        store.add_documents([Document(page_content="hello world")])
         store.save_local(str(path))
 
         store2 = _load_vector_store(path, embeddings)
@@ -48,11 +43,24 @@ class TestVectorStorePersistence:
         """Documents added to a store are present after save + reload."""
         path = tmp_path / "vs"
         store = _load_vector_store(path, embeddings)
-        store.add_texts(["persisted content"])
+        store.add_documents([Document(page_content="persisted content")])
         store.save_local(str(path))
 
         reloaded = _load_vector_store(path, embeddings)
         assert reloaded.index.ntotal == 1
+        assert reloaded.docs[0].page_content == "persisted content"
+
+    def test_old_langchain_store_starts_empty(self, tmp_path, embeddings, caplog):
+        """A store saved by LangChain (index.pkl) is replaced, with a hint to rebuild."""
+        path = tmp_path / "vs"
+        path.mkdir()
+        (path / "index.faiss").write_bytes(b"old")
+        (path / "index.pkl").write_bytes(b"old")
+
+        store = _load_vector_store(path, embeddings)
+
+        assert store.index.ntotal == 0
+        assert "tarachat-ingest rebuild" in caplog.text
 
 
 class TestRetrieverPersistence:

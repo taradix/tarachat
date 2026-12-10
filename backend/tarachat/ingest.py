@@ -306,6 +306,7 @@ def main():
 
     subparsers.add_parser('list', help='List all documents')
     subparsers.add_parser('clear', help='Clear all documents')
+    subparsers.add_parser('rebuild', help='Rebuild the vector store from stored documents')
 
     init_parser = subparsers.add_parser('init', help='Load sample documents')
     init_parser.add_argument(
@@ -337,6 +338,7 @@ def main():
         'delete': lambda: manager.delete_document(args.id),
         'list': manager.list_documents,
         'clear': manager.clear_all,
+        'rebuild': manager._rebuild_vector_store,
         'init': lambda: manager.init_from_sample_file(Path(args.data_path)),
     }
     commands[args.command]()

@@ -8,14 +8,13 @@ from typing import Any, Protocol, runtime_checkable
 
 import faiss
 import httpx
+import numpy as np
 import torch
 from attrs import define, field
-from langchain_community.docstore.in_memory import InMemoryDocstore
-from langchain_community.retrievers import BM25Retriever
-from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from rank_bm25 import BM25Okapi
 
 from tarachat.config import Settings
 
@@ -54,25 +53,66 @@ def _detect_device() -> str:
     return "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def _create_empty_vector_store(embeddings: HuggingFaceEmbeddings) -> FAISS:
+@define
+class VectorStore:
+    """FAISS L2 index plus the documents it holds, in insertion order."""
+
+    embeddings: Any
+    index: Any
+    docs: list[Document] = field(factory=list)
+
+    def add_documents(self, documents: list[Document]) -> None:
+        vectors = self.embeddings.embed_documents([d.page_content for d in documents])
+        self.index.add(np.asarray(vectors, dtype=np.float32))
+        self.docs.extend(documents)
+
+    def similarity_search_with_score(self, query: str, k: int) -> list[tuple[Document, float]]:
+        """Return up to *k* (document, L2 distance) pairs, nearest first."""
+        vector = np.asarray([self.embeddings.embed_query(query)], dtype=np.float32)
+        distances, ids = self.index.search(vector, k)
+        # FAISS pads with -1 when the index holds fewer than k vectors.
+        return [(self.docs[i], float(d)) for d, i in zip(distances[0], ids[0], strict=True) if i != -1]
+
+    def similarity_search(self, query: str, k: int) -> list[Document]:
+        return [doc for doc, _ in self.similarity_search_with_score(query, k)]
+
+    def save_local(self, path: str) -> None:
+        faiss.write_index(self.index, str(Path(path) / "index.faiss"))
+        docs = [{"page_content": d.page_content, "metadata": d.metadata} for d in self.docs]
+        (Path(path) / "documents.json").write_text(json.dumps(docs, ensure_ascii=False), encoding="utf-8")
+
+
+@define
+class BM25:
+    """Keyword retriever over whitespace tokens, like LangChain's BM25Retriever."""
+
+    docs: list[Document]
+    k: int
+    bm25: BM25Okapi = field(init=False)
+
+    def __attrs_post_init__(self) -> None:
+        self.bm25 = BM25Okapi([d.page_content.split() for d in self.docs])
+
+    def invoke(self, query: str) -> list[Document]:
+        return self.bm25.get_top_n(query.split(), self.docs, n=self.k)
+
+
+def _create_empty_vector_store(embeddings: HuggingFaceEmbeddings) -> VectorStore:
     """Create a new empty FAISS vector store."""
-    sample_embedding = embeddings.embed_query("sample")
-    dimension = len(sample_embedding)
-    index = faiss.IndexFlatL2(dimension)
-    return FAISS(
-        embedding_function=embeddings,
-        index=index,
-        docstore=InMemoryDocstore({}),
-        index_to_docstore_id={},
-    )
+    dimension = len(embeddings.embed_query("sample"))
+    return VectorStore(embeddings=embeddings, index=faiss.IndexFlatL2(dimension))
 
 
-def _load_vector_store(path: Path, embeddings: HuggingFaceEmbeddings) -> FAISS:
+def _load_vector_store(path: Path, embeddings: HuggingFaceEmbeddings) -> VectorStore:
     """Load an existing vector store or create a new empty one."""
-    if path.exists() and (path / "index.faiss").exists():
+    if (path / "index.faiss").exists() and (path / "documents.json").exists():
         logger.info("Loading existing vector store...")
-        return FAISS.load_local(str(path), embeddings, allow_dangerous_deserialization=True)
+        data = json.loads((path / "documents.json").read_text(encoding="utf-8"))
+        docs = [Document(page_content=d["page_content"], metadata=d["metadata"]) for d in data]
+        return VectorStore(embeddings=embeddings, index=faiss.read_index(str(path / "index.faiss")), docs=docs)
 
+    if (path / "index.pkl").exists():
+        logger.warning("Found a LangChain vector store, which is no longer read; run `tarachat-ingest rebuild`.")
     logger.info("Creating new empty vector store...")
     vector_store = _create_empty_vector_store(embeddings)
     path.mkdir(parents=True, exist_ok=True)
@@ -200,7 +240,7 @@ class Retriever:
 
     settings: Settings
     vector_store: Any
-    bm25_retriever: Any = field(default=None)
+    bm25_retriever: BM25 | None = field(default=None)
 
     def retrieve(self, query: str, k: int | None = None) -> list[Document]:
         """Retrieve relevant documents using hybrid BM25 + dense retrieval.
@@ -238,13 +278,9 @@ class Retriever:
         path.mkdir(parents=True, exist_ok=True)
         self.vector_store.save_local(str(path))
 
-    def _build_bm25_retriever(self) -> Any:
-        docs = list(self.vector_store.docstore._dict.values())
-        if not docs:
-            return None
-        retriever = BM25Retriever.from_documents(docs)
-        retriever.k = self.settings.top_k
-        return retriever
+    def _build_bm25_retriever(self) -> BM25 | None:
+        docs = list(self.vector_store.docs)
+        return BM25(docs=docs, k=self.settings.top_k) if docs else None
 
 
 _SYSTEM_PROMPT = (
@@ -376,19 +412,9 @@ class RAGPipeline:
             length_function=_token_length,
         )
 
+        retriever = Retriever(settings=settings, vector_store=vector_store)
         # Seed BM25 from the loaded vector store (warm start after re-deploy).
-        bm25_retriever = None
-        if vector_store.index.ntotal > 0:
-            docs = list(vector_store.docstore._dict.values())
-            if docs:
-                bm25_retriever = BM25Retriever.from_documents(docs)
-                bm25_retriever.k = settings.top_k
-
-        retriever = Retriever(
-            settings=settings,
-            vector_store=vector_store,
-            bm25_retriever=bm25_retriever,
-        )
+        retriever.bm25_retriever = retriever._build_bm25_retriever()
         return embeddings, text_splitter, retriever
 
     @classmethod
