@@ -34,6 +34,14 @@ check: $(VENV)
 	@uv lock --check
 	@echo "==> Linting Python code..."
 	@$(RUN) ruff check .
+	@$(MAKE) --no-print-directory openapi
+	@git diff --exit-code openapi.json
+
+.PHONY: openapi
+openapi: $(VENV)
+	@echo "==> Generating OpenAPI schema..."
+	@# shortcut: langchain-community warns it is sunset; drop the ignore once rag.py moves off it.
+	@$(PYTHON) -W error -W 'ignore:`langchain-community` is being sunset:DeprecationWarning' -c 'import json; from pathlib import Path; from tarachat.app import app; Path("openapi.json").write_text(json.dumps(app.openapi(), indent=2) + "\n", newline="\n")'
 
 .PHONY: test
 test: $(VENV)

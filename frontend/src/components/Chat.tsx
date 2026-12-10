@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Message } from '../types';
 import { sendMessageStream } from '../api';
+import { MAX_HISTORY_MESSAGES } from '../limits';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
 import './Chat.css';
@@ -46,7 +47,8 @@ function Chat() {
     setMessages((prev) => [...prev, assistantMessage]);
 
     try {
-      const history = messages.map((msg) => ({
+      // Backend only reads the last turns; send no more.
+      const history = messages.slice(-MAX_HISTORY_MESSAGES).map((msg) => ({
         role: msg.role,
         content: msg.content,
       }));
@@ -74,7 +76,7 @@ function Chat() {
               return updated;
             });
           },
-          onError: (error) => {
+          onError: (error, userMessage) => {
             console.error('Stream error:', error);
             setMessages((prev) => {
               const updated = [...prev];
@@ -82,7 +84,7 @@ function Chat() {
               if (last.role === 'assistant' && last.content === '') {
                 updated[updated.length - 1] = {
                   ...last,
-                  content: ERROR_MESSAGE,
+                  content: userMessage ?? ERROR_MESSAGE,
                 };
               }
               return updated;

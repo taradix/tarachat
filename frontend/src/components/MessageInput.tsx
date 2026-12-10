@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, KeyboardEvent } from 'react';
+import { MAX_MESSAGE_LENGTH } from '../limits';
 import './MessageInput.css';
 
 interface MessageInputProps {
@@ -39,6 +40,7 @@ function MessageInput({ onSendMessage, disabled = false }: MessageInputProps) {
           onKeyPress={handleKeyPress}
           placeholder="Tapez votre message... (Maj+Entrée pour un saut de ligne)"
           disabled={disabled}
+          maxLength={MAX_MESSAGE_LENGTH}
           rows={1}
         />
         <button

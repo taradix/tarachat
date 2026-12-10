@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import MessageInput from './MessageInput'
+import { MAX_MESSAGE_LENGTH } from '../limits'
 
 describe('MessageInput', () => {
   it('renders textarea and send button', () => {
@@ -10,6 +11,14 @@ describe('MessageInput', () => {
       screen.getByPlaceholderText(/Tapez votre message/),
     ).toBeInTheDocument()
     expect(screen.getByText('Envoyer')).toBeInTheDocument()
+  })
+
+  it('limits input to MAX_MESSAGE_LENGTH', () => {
+    render(<MessageInput onSendMessage={vi.fn()} />)
+    expect(screen.getByPlaceholderText(/Tapez votre message/)).toHaveAttribute(
+      'maxLength',
+      String(MAX_MESSAGE_LENGTH),
+    )
   })
 
   it('send button is disabled when input is empty', () => {

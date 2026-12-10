@@ -17,6 +17,8 @@ setup: $(NODE_MODULES)
 check: $(NODE_MODULES)
 	@echo Linting code: Running eslint
 	@npm run lint
+	@npm run openapi
+	@git diff --exit-code src/api-types.ts
 
 .PHONY: test
 test: $(NODE_MODULES)

@@ -1,6 +1,6 @@
 import io
 
-import fitz
+import pymupdf
 import pytest
 
 from tarachat.pdf import _clean_text, extract_text, serve, validate
@@ -8,7 +8,7 @@ from tarachat.pdf import _clean_text, extract_text, serve, validate
 
 def _make_pdf(text: str = "") -> bytes:
     """Build a minimal in-memory PDF, optionally with text on a page."""
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page(width=72, height=72)
     if text:
         page.insert_text((10, 20), text, fontsize=8)
@@ -24,7 +24,7 @@ def _make_pdf_with_positions(items: list[tuple[float, str]], height: float = 720
     Uses height=720 so a 5% margin spans 36 px — enough to place
     header/footer text clearly inside or outside the margin zone.
     """
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page(width=72, height=height)
     for y, text in items:
         page.insert_text((10, y), text, fontsize=8)
@@ -118,7 +118,7 @@ class TestServe:
         assert result[:5] == b"%PDF-"
 
     def test_page_selection(self, tmp_path):
-        doc = fitz.open()
+        doc = pymupdf.open()
         for i in range(30):
             page = doc.new_page(width=72, height=72)
             page.insert_text((10, 20), f"Page {i + 1}", fontsize=8)
@@ -129,7 +129,7 @@ class TestServe:
         pdf_path.write_bytes(buf.getvalue())
 
         result = serve(pdf_path, page=15, num_pages=10)
-        out_doc = fitz.open(stream=result, filetype="pdf")
+        out_doc = pymupdf.open(stream=result, filetype="pdf")
         assert out_doc.page_count == 10
         out_doc.close()
 
@@ -143,6 +143,6 @@ class TestServe:
         pdf_path = tmp_path / "small.pdf"
         pdf_path.write_bytes(_make_pdf("Content"))
         result = serve(pdf_path, page=1, num_pages=20)
-        out_doc = fitz.open(stream=result, filetype="pdf")
+        out_doc = pymupdf.open(stream=result, filetype="pdf")
         assert out_doc.page_count == 1
         out_doc.close()

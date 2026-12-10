@@ -6,7 +6,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-import fitz
+import pymupdf
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ def validate(pdf_bytes: bytes) -> bool:
     False
     """
     try:
-        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
         _ = doc.page_count
         doc.close()
     except Exception as e:
@@ -28,7 +28,7 @@ def validate(pdf_bytes: bytes) -> bool:
         return True
 
 
-def _extract_body_text(page: fitz.Page, margin: float) -> str:
+def _extract_body_text(page: pymupdf.Page, margin: float) -> str:
     """Extract text from the body of a page, excluding header/footer margins.
 
     Blocks whose vertical centre falls within *margin* of the top or bottom
@@ -84,7 +84,7 @@ def extract_text(pdf_bytes: bytes, *, margin: float = 0.05) -> tuple[str, dict]:
         ValueError: If *pdf_bytes* cannot be read or the PDF is empty.
     """
     try:
-        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     except Exception as e:
         raise ValueError(f"Failed to process PDF: {e!s}") from e
 
@@ -135,7 +135,7 @@ def _normalize_search_phrase(text: str) -> str:
     return text.strip()
 
 
-def _highlight_page(page: fitz.Page, snippet: str) -> None:
+def _highlight_page(page: pymupdf.Page, snippet: str) -> None:
     """Highlight a snippet on a page using a sliding-window phrase search.
 
     The snippet comes from cleaned/chunked text which may differ from the raw
@@ -143,8 +143,8 @@ def _highlight_page(page: fitz.Page, snippet: str) -> None:
     A sliding window of decreasing width is tried across the full snippet so
     that a match anywhere in the snippet succeeds even when the prefix fails.
 
-    >>> import fitz
-    >>> page = fitz.open()[0] if False else None  # doctest: +SKIP
+    >>> import pymupdf
+    >>> page = pymupdf.open()[0] if False else None  # doctest: +SKIP
     """
     snippet = _normalize_search_phrase(snippet)
     words = snippet.split()
@@ -157,7 +157,7 @@ def _highlight_page(page: fitz.Page, snippet: str) -> None:
             phrase = " ".join(words[start : start + window])
             if len(phrase) < 8:  # too short to be a reliable anchor
                 continue
-            areas = page.search_for(phrase, quads=True, flags=fitz.TEXT_DEHYPHENATE)
+            areas = page.search_for(phrase, quads=True, flags=pymupdf.TEXT_DEHYPHENATE)
             if areas:
                 page.add_highlight_annot(areas).update()
                 return
@@ -181,7 +181,7 @@ def serve(
     Returns:
         Modified PDF content as bytes.
     """
-    doc = fitz.open(str(pdf_path))
+    doc = pymupdf.open(str(pdf_path))
 
     if page is not None and doc.page_count > num_pages:
         min_page = max(page - num_pages // 2, 1)
