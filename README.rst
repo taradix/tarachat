@@ -1,44 +1,36 @@
-TaraChat - RAG Chatbot
-======================
+TaraChat
+========
 
-A full-stack chatbot application implementing **Retrieval-Augmented Generation (RAG)**.
+.. image:: https://github.com/taradix/tarachat/actions/workflows/test.yml/badge.svg
+   :target: https://github.com/taradix/tarachat/actions/workflows/test.yml
+   :alt: Test
 
-Features
---------
+Chatbot that answers questions from uploaded documents.
 
-- **Backend**: FastAPI-based REST API with RAG implementation
-- **Frontend**: React + TypeScript chat interface with modern UI
-- **Vector Store**: FAISS for efficient similarity search
-- **Document Upload**: Add text documents or PDF files to enhance knowledge base
-- **PDF Support**: Automatic text extraction from PDF files with metadata
-- **Source Citations**: View which documents informed each response
-- **Real-time Status**: Monitor system health and model loading
-- **Containerized**: Docker Compose for easy deployment
+It retrieves the passages of the uploaded text and PDF documents that match
+a question, answers with `CroissantLLM <https://huggingface.co/croissantllm>`_,
+and cites the documents it used.
 
-Quick Start
------------
+Setup
+-----
 
-.. code-block:: bash
+The host needs at least 8GB of RAM for the model and 3GB of disk to download
+it. The first start takes 5-15 minutes to download it.
 
-   # Build the images from source and start the application
-   CERT_SELF_SIGNED=1 docker compose up -d --build
+Copy ``.env.example`` to ``.env`` and fill in the values:
 
-   # Wait for "RAG system initialized successfully" in logs
-   docker compose logs -f backend
+.. code-block:: text
 
-**Access the application:**
+    cp .env.example .env
 
-- Frontend: https://localhost
-- API Documentation: https://localhost/api/docs
+Issue the first certificate, as described in `taracert
+<https://github.com/taradix/taracert#first-certificate>`_.
 
-**First startup takes 5-15 minutes** to download the CroissantLLM model (~3GB).
+Deploy:
 
-Prerequisites
--------------
+.. code-block:: text
 
-- Docker and Docker Compose
-- At least 8GB RAM (for running the LLM)
-- ~3GB disk space for model downloads
+    make deploy
 
 Monitoring
 ----------
@@ -54,81 +46,19 @@ reads the host's ``tegrastats``. Install it once on the Jetson:
    sudo dpkg -i jetson-exporter_0.3.1_arm64.deb
    rm jetson-exporter_0.3.1_arm64.deb
 
-Technology Stack
-----------------
-
-Backend
-~~~~~~~
-
-- **FastAPI** - Modern Python web framework
-- **CroissantLLM** - French-optimized language model
-- **LangChain** - RAG orchestration
-- **FAISS** - Vector similarity search
-- **PyPDF2** - PDF text extraction
-- **uv** - Dependency management
-
-Frontend
-~~~~~~~~
-
-- **React 19** - UI framework
-- **TypeScript** - Type safety
-- **Vite** - Fast build tool
-- **Axios** - HTTP client
-
-Key Commands
-------------
-
-.. code-block:: bash
-
-   # Start application
-   docker compose up -d
-
-   # View logs
-   docker compose logs -f
-
-   # Stop application
-   docker compose down
-
-   # Clean everything (including data)
-   docker compose down -v
-
-Or use the Makefile:
-
-.. code-block:: bash
-
-   make deploy       # Deploy the images CI published for the checked-out commit
-   make undeploy     # Stop
-   make clean        # Clean all
-
-Example Usage
--------------
-
-Chat with the Bot
-~~~~~~~~~~~~~~~~~
-
-.. code-block:: bash
-
-   curl -X POST https://localhost/api/chat \
-     -H "Content-Type: application/json" \
-     -d '{"message": "Parle-moi de Paris"}'
-
-Upload a Document
-~~~~~~~~~~~~~~~~~
-
-.. code-block:: bash
-
-   curl -X POST https://localhost/api/documents \
-     -H "Content-Type: application/json" \
-     -d '{
-       "content": "Your document text here",
-       "metadata": {"title": "Example"}
-     }'
-
 Development
 -----------
 
-Backend
-~~~~~~~
+Build and start the whole stack with a self-signed certificate:
+
+.. code-block:: bash
+
+   CERT_SELF_SIGNED=1 docker compose up -d --build
+
+The app is then at https://localhost, and the API docs at
+https://localhost/api/docs.
+
+Or run the backend and the frontend on their own:
 
 .. code-block:: bash
 
@@ -136,42 +66,8 @@ Backend
    uv sync
    uv run uvicorn tarachat.app:app --reload
 
-Frontend
-~~~~~~~~
-
 .. code-block:: bash
 
    cd frontend
    npm install
    npm run dev       # proxies /api to the backend above, on localhost:8000
-
-How RAG Works
--------------
-
-1. Documents are chunked and converted to embeddings
-2. User queries retrieve relevant document chunks
-3. CroissantLLM generates responses using retrieved context
-4. Sources are cited with each response
-
-Troubleshooting
----------------
-
-**Model takes too long to load**: First download takes 10-15 minutes
-
-**Out of memory**: Ensure 8GB RAM available, close other applications
-
-**Connection refused**: Wait for both containers to start, check logs
-
-**Frontend can't connect**: Verify both services running with ``docker compose ps``
-
-Resources
----------
-
-- `CroissantLLM on Hugging Face <https://huggingface.co/croissantllm>`_
-- `FastAPI Documentation <https://fastapi.tiangolo.com/>`_
-- `LangChain Documentation <https://python.langchain.com/>`_
-
-License
--------
-
-This project is provided as-is for educational and demonstration purposes.
