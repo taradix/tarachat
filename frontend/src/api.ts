@@ -2,10 +2,17 @@ import { ChatRequest, Source } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
+// Errors the user can act on; anything else gets the generic message.
+const STATUS_MESSAGES: Record<number, string> = {
+  413: 'Votre message est trop long. Veuillez le raccourcir.',
+  422: 'Votre message est trop long. Veuillez le raccourcir.',
+  429: 'Trop de messages envoyés. Veuillez patienter un instant avant de réessayer.',
+};
+
 export interface StreamCallbacks {
   onToken: (token: string) => void;
   onSources: (sources: Source[]) => void;
-  onError: (error: string) => void;
+  onError: (error: string, userMessage?: string) => void;
   onDone: () => void;
 }
 
@@ -21,7 +28,7 @@ export const sendMessageStream = async (
 
   if (!response.ok) {
     const errorText = await response.text();
-    callbacks.onError(errorText || 'Request failed');
+    callbacks.onError(errorText || 'Request failed', STATUS_MESSAGES[response.status]);
     callbacks.onDone();
     return;
   }

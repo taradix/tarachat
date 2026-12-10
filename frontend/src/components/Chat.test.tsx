@@ -88,6 +88,28 @@ describe('Chat', () => {
     })
   })
 
+  it('shows the user message passed to onError', async () => {
+    const user = userEvent.setup({ delay: null })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    vi.mocked(api.sendMessageStream).mockImplementation(
+      async (_req, callbacks) => {
+        callbacks.onError('Too Many Requests', 'Trop de messages envoyés.')
+        callbacks.onDone()
+      },
+    )
+
+    render(<Chat />)
+    await user.type(
+      screen.getByPlaceholderText(/Tapez votre message/),
+      'Hi{Enter}',
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Trop de messages envoyés.')).toBeInTheDocument()
+    })
+  })
+
   it('passes conversation history to sendMessageStream', async () => {
     const user = userEvent.setup({ delay: null })
 

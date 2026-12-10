@@ -76,7 +76,7 @@ function Chat() {
               return updated;
             });
           },
-          onError: (error) => {
+          onError: (error, userMessage) => {
             console.error('Stream error:', error);
             setMessages((prev) => {
               const updated = [...prev];
@@ -84,7 +84,7 @@ function Chat() {
               if (last.role === 'assistant' && last.content === '') {
                 updated[updated.length - 1] = {
                   ...last,
-                  content: ERROR_MESSAGE,
+                  content: userMessage ?? ERROR_MESSAGE,
                 };
               }
               return updated;
