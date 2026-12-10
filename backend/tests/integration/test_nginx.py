@@ -29,6 +29,30 @@ def test_nginx_proxies_api(nginx_client):
     assert response.status_code == 502
 
 
+def test_nginx_sets_hsts_with_preload(nginx_client):
+    """The nginx service should send a preload-eligible HSTS header."""
+    response = nginx_client.get("/api/health")
+
+    assert (
+        response.headers["strict-transport-security"]
+        == "max-age=31536000; includeSubDomains; preload"
+    )
+
+
+def test_nginx_sets_content_security_policy(nginx_client):
+    """The nginx service should send a Content-Security-Policy header."""
+    response = nginx_client.get("/api/health")
+
+    assert "default-src 'self'" in response.headers["content-security-policy"]
+
+
+def test_nginx_omits_deprecated_xss_protection(nginx_client):
+    """The nginx service should not send the deprecated X-XSS-Protection header."""
+    response = nginx_client.get("/api/health")
+
+    assert "x-xss-protection" not in response.headers
+
+
 def test_nginx_accepts_proxy_protocol(nginx_service):
     """The nginx service should serve HTTPS after a PROXY protocol header on 8443."""
     context = ssl.create_default_context()
