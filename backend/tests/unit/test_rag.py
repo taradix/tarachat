@@ -1,6 +1,6 @@
 """Unit tests for RAG pipeline components (no ML models required)."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import httpx
 import pytest
@@ -9,11 +9,13 @@ from langchain_core.documents import Document
 from tarachat.config import Settings
 from tarachat.models import ChatMessage
 from tarachat.rag import (
+    BM25,
     OllamaGenerator,
     PromptBuilder,
     RAGPipeline,
     Reranker,
     Retriever,
+    VectorStore,
     _extract_sources,
     _rrf_merge,
     _split_by_pages,
@@ -198,18 +200,62 @@ class TestRetriever:
 
     def test_bm25_rebuilt_after_add_documents(self, retriever):
         doc = Document(page_content="test content", metadata={"page": 1})
-        retriever.vector_store.docstore._dict = {"id1": doc}
-        with patch("tarachat.rag.BM25Retriever") as mock_bm25_cls:
-            mock_retriever = MagicMock()
-            mock_bm25_cls.from_documents.return_value = mock_retriever
-            retriever.add_documents([doc])
-            mock_bm25_cls.from_documents.assert_called_once()
-            assert retriever.bm25_retriever is mock_retriever
+        retriever.vector_store.docs = [doc]
+        retriever.add_documents([doc])
+        assert retriever.bm25_retriever.invoke("content") == [doc]
 
     def test_bm25_none_when_no_docs(self, retriever):
-        retriever.vector_store.docstore._dict = {}
+        retriever.vector_store.docs = []
         retriever.add_documents([Document(page_content="some text", metadata={"page": 1})])
         assert retriever.bm25_retriever is None
+
+
+class FakeEmbeddings:
+    """Embeds a text as its counts of the letters a, b and c."""
+
+    def embed_query(self, text):
+        return [float(text.count(c)) for c in "abc"]
+
+    def embed_documents(self, texts):
+        return [self.embed_query(t) for t in texts]
+
+
+@pytest.fixture
+def vector_store():
+    import faiss
+
+    store = VectorStore(embeddings=FakeEmbeddings(), index=faiss.IndexFlatL2(3))
+    store.add_documents([Document(page_content=t) for t in ["aaa", "bbb", "ccc"]])
+    return store
+
+
+class TestVectorStore:
+    def test_nearest_first_with_l2_distance(self, vector_store):
+        results = vector_store.similarity_search_with_score("bb", k=2)
+        assert [d.page_content for d, _ in results] == ["bbb", "aaa"]
+        assert results[0][1] == pytest.approx(1.0)  # squared L2 from (0,2,0) to (0,3,0)
+
+    def test_k_larger_than_index_drops_padding(self, vector_store):
+        assert len(vector_store.similarity_search("a", k=10)) == 3
+
+    def test_save_and_load_round_trip(self, vector_store, tmp_path):
+        from tarachat.rag import _load_vector_store
+
+        vector_store.docs[0].metadata = {"filename": "règlement.pdf", "page": 2}
+        vector_store.save_local(str(tmp_path))
+        loaded = _load_vector_store(tmp_path, FakeEmbeddings())
+        assert loaded.docs == vector_store.docs
+        assert loaded.similarity_search("ccc", k=1)[0].page_content == "ccc"
+
+
+class TestBM25:
+    def test_ranks_keyword_matches_first(self):
+        docs = [Document(page_content=t) for t in ["la rive du lac", "permis de construire", "zone agricole"]]
+        assert BM25(docs=docs, k=1).invoke("permis")[0].page_content == "permis de construire"
+
+    def test_returns_k_docs(self):
+        docs = [Document(page_content=t) for t in ["a b", "c d", "e f"]]
+        assert len(BM25(docs=docs, k=2).invoke("a")) == 2
 
 
 class TestPromptBuilder:
