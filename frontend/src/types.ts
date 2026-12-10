@@ -1,3 +1,6 @@
+// ChatRequest is generated from backend/openapi.json (`npm run openapi`); the rest isn't in the schema.
+import type { components } from './api-types';
+
 export interface Source {
   filename: string;
   page: number;
@@ -11,10 +14,4 @@ export interface Message {
   timestamp: Date;
 }
 
-export interface ChatRequest {
-  message: string;
-  conversation_history?: Array<{
-    role: string;
-    content: string;
-  }>;
-}
+export type ChatRequest = components['schemas']['ChatRequest'];
