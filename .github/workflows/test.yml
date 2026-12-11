@@ -19,7 +19,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@9724bc9d04b8a11088c35730ea407fe5d7b2f630 # v2
+        uses: taradix/.github/actions/setup-uv-env@81616f45bc7fac98d651553b760e5ca66de73c1d # v3
         with:
           extras: check
           working-directory: backend
@@ -45,7 +45,7 @@ jobs:
           submodules: true
 
       - name: Build images
-        uses: taradix/.github/actions/build-images@9724bc9d04b8a11088c35730ea407fe5d7b2f630 # v2
+        uses: taradix/.github/actions/build-images@81616f45bc7fac98d651553b760e5ca66de73c1d # v3
         with:
           output: ${{ github.event_name == 'push' && 'registry' || 'cacheonly' }}
 
@@ -62,7 +62,7 @@ jobs:
           submodules: true
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@9724bc9d04b8a11088c35730ea407fe5d7b2f630 # v2
+        uses: taradix/.github/actions/setup-uv-env@81616f45bc7fac98d651553b760e5ca66de73c1d # v3
         with:
           extras: test
           working-directory: backend
@@ -113,7 +113,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/promote-images.yml@9724bc9d04b8a11088c35730ea407fe5d7b2f630 # v2
+    uses: taradix/.github/.github/workflows/promote-images.yml@81616f45bc7fac98d651553b760e5ca66de73c1d # v3
     with:
       from: ${{ github.sha }}-candidate
 
