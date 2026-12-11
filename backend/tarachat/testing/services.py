@@ -18,6 +18,7 @@ def env_file(request):
     with env_file.open("w") as f:
         f.write("SERVER_HOSTNAME=test.local\n")
         f.write("CERT_SELF_SIGNED=1\n")
+        f.write("CERT_RELOAD_INTERVAL=1\n")
     return env_file
 
 

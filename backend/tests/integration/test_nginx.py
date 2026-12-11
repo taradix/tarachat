@@ -4,6 +4,9 @@ import socket
 import ssl
 
 import httpx
+from hamcrest import equal_to, is_not
+from pytest_xdocker.docker import docker
+from pytest_xdocker.retry import retry
 
 
 def test_nginx_redirects_http_to_https(nginx_service):
@@ -65,3 +68,26 @@ def test_nginx_accepts_proxy_protocol(nginx_service):
             status_line = tls.recv(1024).split(b"\r\n")[0]
 
     assert status_line == b"HTTP/1.1 502 Bad Gateway"
+
+
+def _served_cert(ip):
+    context = ssl._create_unverified_context()  # noqa: S323
+    with socket.create_connection((ip, 443), timeout=10) as sock, context.wrap_socket(sock) as tls:
+        return tls.getpeercert(binary_form=True)
+
+
+def test_nginx_reloads_on_cert_change(nginx_service, certbot_service):
+    """nginx should pick up a rotated certificate without a Docker-socket signal."""
+    before = _served_cert(nginx_service.ip)
+
+    # Overwrite the served certificate directly on the shared volume, bypassing
+    # the deploy-hook, so only the in-container watcher can trigger the reload.
+    rotate = (
+        "openssl req -x509 -newkey rsa:2048 -nodes -days 1 "
+        "-subj /CN=rotated.test.local "
+        "-keyout /etc/letsencrypt/live/privkey.pem "
+        "-out /etc/letsencrypt/live/fullchain.pem"
+    )
+    docker.exec_(certbot_service.name).with_command("sh", "-c", rotate).execute()
+
+    retry(_served_cert, nginx_service.ip).until(is_not(equal_to(before)))
