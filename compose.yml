@@ -181,7 +181,7 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
-    # Published on the LAN, so taramonit can federate it from another host.
+    # Published on the LAN, so tarapulse can federate it from another host.
     ports:
       - '${PROMETHEUS_BIND:-}:${PROMETHEUS_PORT:-9090}:9090'
     extra_hosts:

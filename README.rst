@@ -35,7 +35,7 @@ Deploy:
 Monitoring
 ----------
 
-The stack runs a Prometheus on port 9090 that taramonit federates. The Jetson
+The stack runs a Prometheus on port 9090 that tarapulse federates. The Jetson
 metrics (temperatures, GPU load, memory) come from `jetson-exporter
 <https://github.com/GDWR/jetson_exporter>`_, which runs on the host because it
 reads the host's ``tegrastats``. Install it once on the Jetson:
