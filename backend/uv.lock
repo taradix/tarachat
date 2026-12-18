@@ -1714,7 +1714,14 @@ dependencies = [
 
 [package.optional-dependencies]
 check = [
+    { name = "attrs" },
+    { name = "coverage" },
     { name = "deptry" },
+    { name = "httpx" },
+    { name = "pyhamcrest" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-xdocker" },
     { name = "ruff" },
 ]
 test = [
@@ -1757,6 +1764,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.32.5,<3.0.0" },
     { name = "ruff", marker = "extra == 'check'", specifier = ">=0.15.0,<1.0.0" },
     { name = "sentence-transformers", specifier = ">=6.3.0,<6.4.0" },
+    { name = "tarachat", extras = ["test"], marker = "extra == 'check'" },
     { name = "taralog", specifier = ">=1.0.0,<2.0.0" },
     { name = "torch", specifier = ">=2.1.0,<3.0.0" },
     { name = "transformers", specifier = ">=5.27.0,<5.28.0" },
