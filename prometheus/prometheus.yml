@@ -22,6 +22,10 @@ scrape_configs:
       - target_label: __address__
         replacement: tarachat-blackbox-exporter:9115
 
+  - job_name: 'borg'
+    static_configs:
+      - targets: ['tararchive-borg-exporter:9996']
+
   - job_name: 'cadvisor'
     static_configs:
       - targets: ['tarachat-cadvisor:8080']

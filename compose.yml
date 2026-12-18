@@ -41,15 +41,15 @@ services:
       start_period: 60s
       interval: 10s
       timeout: 5s
-    runtime: nvidia
-    ulimits:
-      memlock: -1
-      stack: 67108864
     develop:
       watch:
         - action: sync+restart
           path: ./backend/tarachat
           target: /app/tarachat
+    runtime: nvidia
+    ulimits:
+      memlock: -1
+      stack: 67108864
 
   blackbox-exporter:
     image: prom/blackbox-exporter:v0.30.0
@@ -167,7 +167,7 @@ services:
     command: ollama serve
     restart: always
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      test: [ "CMD", "curl", "-f", "http://localhost:11434/api/tags" ]
       start_period: 30s
       interval: 10s
       timeout: 5s
@@ -184,12 +184,13 @@ services:
     # Published on the LAN, so taramonit can federate it from another host.
     ports:
       - '${PROMETHEUS_BIND:-}:${PROMETHEUS_PORT:-9090}:9090'
-    extra_hosts:
-      - host.docker.internal:host-gateway
     networks:
+      tararchive:
       default:
         aliases:
           - tarachat-prometheus
+    extra_hosts:
+      - host.docker.internal:host-gateway
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
@@ -199,6 +200,7 @@ services:
 networks:
   default:
     driver: bridge
+  tararchive:
 
 volumes:
   backend-cache:

@@ -1,6 +1,6 @@
-# Production overrides of compose.yml: the project and its fixed network. The
-# server's .env enables them for every docker compose command, make deploy
-# included:
+# Production overrides of compose.yml: the project, its fixed network and
+# tararchive's network. The server's .env enables them for every docker compose
+# command, make deploy included:
 #
 #   COMPOSE_FILE=compose.yml:compose.prod.yml
 name: tarachat
@@ -13,3 +13,6 @@ networks:
       driver: default
       config:
         - subnet: ${IPV4_NETWORK:-172.22.1}.0/24
+  tararchive:
+    external: true
+    name: tararchive_default
