@@ -32,6 +32,13 @@ def test_nginx_proxies_api(nginx_client):
     assert response.status_code == 502
 
 
+def test_nginx_proxies_health(nginx_client):
+    """The nginx service should proxy /health to the backend, which isn't running."""
+    response = nginx_client.get("/health")
+
+    assert response.status_code == 502
+
+
 def test_nginx_sets_hsts_with_preload(nginx_client):
     """The nginx service should send a preload-eligible HSTS header."""
     response = nginx_client.get("/api/health")
