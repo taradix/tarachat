@@ -71,9 +71,3 @@ Or run the backend and the frontend on their own:
    cd frontend
    npm install
    npm run dev       # proxies /api to the backend above, on localhost:8000
-
-
-Contributing
-------------
-
-See `how to contribute <https://github.com/taradix/.github/blob/main/docs/CONTRIBUTING.md>`_.
