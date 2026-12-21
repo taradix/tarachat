@@ -8,8 +8,8 @@ TaraChat
 Chatbot that answers questions from uploaded documents.
 
 It retrieves the passages of the uploaded text and PDF documents that match
-a question, answers with `CroissantLLM <https://huggingface.co/croissantllm>`_,
-and cites the documents it used.
+a question, answers with the language model set by ``OLLAMA_MODEL``, served
+by `Ollama <https://ollama.com>`_, and cites the documents it used.
 
 Setup
 -----

@@ -1,13 +1,13 @@
 TaraChat Backend
 =================
 
-FastAPI-based backend implementing RAG (Retrieval-Augmented Generation) with CroissantLLM.
+FastAPI-based backend implementing RAG (Retrieval-Augmented Generation).
 
 Features
 --------
 
 - FastAPI REST API
-- CroissantLLM for French language support
+- Ollama for the language model, set by ``OLLAMA_MODEL``
 - FAISS vector store for efficient similarity search
 - LangChain for RAG orchestration
 - Multilingual embeddings
