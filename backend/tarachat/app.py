@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI):
 settings = get_settings()
 app = FastAPI(
     title="TaraChat API",
-    description="RAG-based chatbot API using CroissantLLM",
+    description="RAG-based chatbot API",
     version="0.1.0",
     lifespan=lifespan
 )
