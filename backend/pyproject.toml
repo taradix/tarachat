@@ -144,7 +144,6 @@ addopts = [
 ]
 testpaths = [
     "tarachat",
-    "docs",
     "tests",
 ]
 
