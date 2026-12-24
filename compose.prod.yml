@@ -1,8 +1,4 @@
-# Production overrides of compose.yml: the project and its fixed network. The
-# server's .env enables them for every docker compose command, make deploy
-# included:
-#
-#   COMPOSE_FILE=compose.yml:compose.prod.yml
+# Production overrides of compose.yml: the project and its fixed network.
 name: tarachat
 
 networks:
