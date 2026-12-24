@@ -99,7 +99,7 @@ def extract_text(pdf_bytes: bytes, *, margin: float = 0.05) -> tuple[str, dict]:
                 metadata[key] = value
 
     text_content: list[str] = []
-    for page_num, page in enumerate(doc, start=1):
+    for page_num, page in enumerate(doc.pages(), start=1):
         try:
             page_text = _extract_body_text(page, margin)
             page_text = _clean_text(page_text)
@@ -191,7 +191,7 @@ def serve(
         logger.info("Selected pages %d-%d of %s", min_page, max_page, pdf_path.name)
 
     if highlights:
-        for pdf_page in doc:
+        for pdf_page in doc.pages():
             for text in highlights:
                 _highlight_page(pdf_page, text)
 
