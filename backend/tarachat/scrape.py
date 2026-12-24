@@ -125,7 +125,7 @@ class Downloader:
         non-ASCII characters such as accents) rather than the URL path,
         since the remote storage may strip those characters from URLs.
         """
-        async with session.get(url, timeout=timeout) as resp:
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
             resp.raise_for_status()
             data = await resp.json()
             html_content = data['contenu']
@@ -133,7 +133,7 @@ class Downloader:
             results: list[tuple[URL, str]] = []
             for a in soup.find_all("a"):
                 href = a.get("href")
-                if not href:
+                if not href or not isinstance(href, str):
                     continue
                 link_url = URL(href)
                 link_text = a.get_text(strip=True)
@@ -152,7 +152,7 @@ class Downloader:
     async def fetch_metadata(self, session: aiohttp.ClientSession, url: URL) -> dict:
         """Get metadata via HEAD. If it fails, return ``{}``."""
         try:
-            async with session.head(url, allow_redirects=True, timeout=20) as resp:
+            async with session.head(url, allow_redirects=True, timeout=aiohttp.ClientTimeout(total=20)) as resp:
                 if resp.status >= 400:
                     return {}
                 headers = resp.headers
@@ -175,7 +175,7 @@ class Downloader:
         chunk_size: int = DEFAULT_CHUNK_SIZE,
     ) -> None:
         """Download *url* and stream the response body to *file_path*."""
-        async with session.get(url, timeout=timeout) as resp:
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
             resp.raise_for_status()
             async with aiofiles.open(file_path, "wb") as f:
                 async for chunk in resp.content.iter_chunked(chunk_size):

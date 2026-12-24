@@ -378,7 +378,7 @@ class RAGPipeline:
     @classmethod
     def _load_embeddings_and_retriever(
         cls, settings: Settings, device: str
-    ) -> tuple[Any, Any, Any, Any]:
+    ) -> tuple[HuggingFaceEmbeddings, RecursiveCharacterTextSplitter, Retriever]:
         """Shared setup: embeddings, vector store, text splitter, BM25 retriever."""
         logger.info(f"Loading embedding model: {settings.embedding_model}")
         embeddings = HuggingFaceEmbeddings(
@@ -396,7 +396,7 @@ class RAGPipeline:
         token_encoder = embeddings._client.tokenizer
         max_seq_len = embeddings._client.max_seq_length
         chunk_size = settings.chunk_size
-        if chunk_size > max_seq_len:
+        if max_seq_len is not None and chunk_size > max_seq_len:
             logger.warning(
                 f"chunk_size={chunk_size} exceeds embedding model "
                 f"max_seq_length={max_seq_len}; capping at {max_seq_len}"
