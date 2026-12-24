@@ -1,5 +1,15 @@
-# Production overrides of compose.yml: the project and its fixed network.
+# Production overrides of compose.yml: the project, the ports it publishes
+# on the host and its fixed network.
 name: tarachat
+
+services:
+  nginx:
+    # 8443 is published for a TCP proxy that runs on another host.
+    ports:
+      - '${HTTP_BIND:-}:${HTTP_PORT:-80}:80'
+      - '${HTTPS_BIND:-}:${HTTPS_PORT:-443}:443'
+      - '${PROXY_BIND:-}:${PROXY_PORT:-8443}:8443'
+
 
 networks:
   default:

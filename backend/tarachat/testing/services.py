@@ -12,10 +12,11 @@ from tarachat.testing.http import HTTPSession
 
 
 @pytest.fixture(scope="session")
-def env_file(request):
+def env_file(compose_project_name, request):
     """Environment file for compose services."""
     env_file = request.config.cache.makedir("tarachat") / "env"
     with env_file.open("w") as f:
+        f.write(f"COMPOSE_PROJECT_NAME={compose_project_name}\n")
         f.write("SERVER_HOSTNAME=test.local\n")
         f.write("CERT_SELF_SIGNED=1\n")
         f.write("CERT_RELOAD_INTERVAL=1\n")
