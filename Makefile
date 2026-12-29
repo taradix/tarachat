@@ -1,4 +1,4 @@
-SUBDIRS := backend frontend
+SUBDIRS := backend frontend prometheus
 TARGETS := setup check test coverage
 
 .PHONY: $(TARGETS) $(SUBDIRS)
