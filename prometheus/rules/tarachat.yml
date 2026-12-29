@@ -1,0 +1,29 @@
+# tarapulse re-fires these alerts, federated, as decided in taradix/.github's
+# ADR 0003: federation drops annotations, so their text goes in labels.
+groups:
+- name: tarachat-slo
+  rules:
+  - record: tarachat:probe_errors:ratio_avg5m
+    expr: 1 - avg(avg_over_time(probe_success{job=~"blackbox-http"}[5m]))
+  - record: tarachat:probe_errors:ratio_avg30m
+    expr: 1 - avg(avg_over_time(probe_success{job=~"blackbox-http"}[30m]))
+  - record: tarachat:probe_errors:ratio_avg1h
+    expr: 1 - avg(avg_over_time(probe_success{job=~"blackbox-http"}[1h]))
+  - record: tarachat:probe_errors:ratio_avg6h
+    expr: 1 - avg(avg_over_time(probe_success{job=~"blackbox-http"}[6h]))
+
+  - alert: ChatAvailabilityBudgetBurningFast
+    expr: tarachat:probe_errors:ratio_avg1h > 14.4 * 0.005 and tarachat:probe_errors:ratio_avg5m > 14.4 * 0.005
+    for: 2m
+    labels:
+      severity: page
+      summary: "Tarachat is failing its probes fast enough to spend its 30-day error budget in 2 days"
+      description: "Over 7.2% of the web probes failed in the last hour. The probe_success series by job show which service fails."
+
+  - alert: ChatAvailabilityBudgetBurningSlowly
+    expr: tarachat:probe_errors:ratio_avg6h > 6 * 0.005 and tarachat:probe_errors:ratio_avg30m > 6 * 0.005
+    for: 15m
+    labels:
+      severity: warn
+      summary: "Tarachat is failing its probes fast enough to spend its 30-day error budget in 5 days"
+      description: "Over 3% of the web probes failed in the last 6 hours, often from a service that flaps. The probe_success series by job show which service fails."
