@@ -1,40 +1,22 @@
 """Service fixtures for docker compose integration tests."""
 
-import os
-from functools import partial
-
 import httpx
 import pytest
-from pytest_xdocker.compose import ComposeServer, PullPolicy
+from pytest_xdocker.compose import ComposeServer
 from yarl import URL
 
 from tarachat.testing.http import HTTPSession
 
 
 @pytest.fixture(scope="session")
-def env_file(compose_project_name, request):
-    """Environment file for compose services."""
-    env_file = request.config.cache.makedir("tarachat") / "env"
-    with env_file.open("w") as f:
-        f.write(f"COMPOSE_PROJECT_NAME={compose_project_name}\n")
-        f.write("SERVER_HOSTNAME=test.local\n")
-        f.write("CERT_SELF_SIGNED=1\n")
-        f.write("CERT_RELOAD_INTERVAL=1\n")
-    return env_file
-
-
-@pytest.fixture(scope="session")
-def compose_server(env_file, process, request):
-    """Compose server built from source, or for the prebuilt images tagged IMAGE_TAG."""
-    image_tag = os.environ.get("IMAGE_TAG")
-    return partial(
-        ComposeServer,
-        env_file=env_file,
-        compose_files=[request.config.rootpath.parent / "compose.yml"],
-        build=not image_tag,
-        pull=PullPolicy.MISSING if image_tag else None,
-        process=process,
-    )
+def compose_env(compose_project_name):
+    """Environment variables for the services."""
+    return {
+        "COMPOSE_PROJECT_NAME": compose_project_name,
+        "SERVER_HOSTNAME": "test.local",
+        "CERT_SELF_SIGNED": "1",
+        "CERT_RELOAD_INTERVAL": "1",
+    }
 
 
 @pytest.fixture(scope="session")
