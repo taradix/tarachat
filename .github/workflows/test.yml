@@ -49,12 +49,13 @@ jobs:
         with:
           output: ${{ github.event_name == 'push' && 'registry' || 'cacheonly' }}
 
-  # On ARM64 too, like production. With IMAGE_TAG, so nothing builds: the
+  # On ARM64 too, like production. With --compose-no-build, so nothing builds: the
   # integration tests only start nginx and certbot.
   backend-test:
     runs-on: ubuntu-26.04-arm
     env:
       IMAGE_TAG: ${{ github.sha }}
+      PYTEST_ADDOPTS: --compose-no-build
     steps:
       - name: Check out
         uses: actions/checkout@v7
