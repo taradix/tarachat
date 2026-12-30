@@ -1,0 +1,19 @@
+<<: !include /etc/taradix/borgmatic/defaults.yaml
+
+# The uploaded documents and the vector store. The backend doesn't rebuild
+# index.faiss and documents.json when they're missing, so they're kept too.
+source_directories:
+  - /backup/backend-docs
+  - /backup/backend-data
+
+# Dumped by sqlite_databases instead, consistent while the backend writes.
+exclude_patterns:
+  - /backup/backend-data/documents.db*
+
+repositories:
+  - path: /repository
+    label: volume
+
+sqlite_databases:
+  - name: documents
+    path: /backup/backend-data/documents.db

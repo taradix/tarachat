@@ -3,6 +3,7 @@
 import httpx
 import pytest
 from pytest_xdocker.compose import ComposeServer
+from pytest_xdocker.docker import docker
 from yarl import URL
 
 from tarachat.testing.http import HTTPSession
@@ -13,6 +14,7 @@ def compose_env(compose_project_name):
     """Environment variables for the services."""
     return {
         "COMPOSE_PROJECT_NAME": compose_project_name,
+        "BORG_PASSPHRASE": "test",
         "SERVER_HOSTNAME": "test.local",
         "CERT_SELF_SIGNED": "1",
         "CERT_RELOAD_INTERVAL": "1",
@@ -32,6 +34,16 @@ def api_session(backend_service):
     """HTTP session connected to the backend API."""
     url = URL.build(scheme="http", host=backend_service.ip, port=8000)
     return HTTPSession(url)
+
+
+@pytest.fixture(scope="session")
+def borgmatic_service(compose_server):
+    """Borgmatic service fixture, backing up to the borgmatic-repository volume."""
+    server = compose_server("crond: crond")
+    with server.run("borgmatic") as service:
+        # Like its cron command, since borgmatic-init only runs before the backend.
+        docker.exec_(service.name).with_command("borgmatic", "repo-create", "--encryption", "repokey-blake2").execute()
+        yield service
 
 
 class NoDepsComposeServer(ComposeServer):

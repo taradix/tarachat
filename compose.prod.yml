@@ -1,8 +1,19 @@
 # Production overrides of compose.yml: the project, the ports it publishes
-# on the host and its fixed network.
+# on the host, its fixed network and borgmatic's tararchive repositories.
 name: tarachat
 
 services:
+  borgmatic:
+    extends: borgmatic-init
+
+  borgmatic-init:
+    volumes:
+      - /srv/tararchive/borgmatic/ssh:/root/.ssh:ro
+    environment:
+      BORG_PASSPHRASE: ${BORG_PASSPHRASE:?}
+      BORGMATIC_REPOSITORY_LOCAL: ${BORGMATIC_REPOSITORY_LOCAL:?}
+      BORGMATIC_REPOSITORY_OFFSITE: ${BORGMATIC_REPOSITORY_OFFSITE:?}
+
   nginx:
     # 8443 is published for a TCP proxy that runs on another host.
     ports:
