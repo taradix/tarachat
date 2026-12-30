@@ -99,8 +99,9 @@ async def get_document(
     highlights: list[str] = Query([], alias="hl", description="Text to highlight"),
 ):
     """Serve a PDF with optional page selection and text highlighting."""
-    pdf_path = Path(settings.data_path) / "documents" / filename
-    if not pdf_path.is_file():
+    documents = (Path(settings.data_path) / "documents").resolve()
+    pdf_path = (documents / filename).resolve()
+    if not pdf_path.is_relative_to(documents) or not pdf_path.is_file():
         return Response(status_code=404, content="Document not found")
 
     content = pdf.serve(pdf_path, page=page, highlights=highlights)
