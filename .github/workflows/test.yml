@@ -123,3 +123,11 @@ jobs:
     needs: [check, backend-test, frontend-test, promote]
     uses: ./.github/workflows/server-deploy.yml
     secrets: inherit
+
+  security-scan:
+    if: github.event_name == 'push'
+    needs: promote
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/security-scan.yml
