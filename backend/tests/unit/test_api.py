@@ -1,5 +1,10 @@
 import json
 
+import pymupdf
+import pytest
+
+from tarachat.app import settings
+
 
 class TestRootEndpoint:
     def test_root_returns_welcome(self, client):
@@ -80,3 +85,30 @@ class TestCors:
             },
         )
         assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+@pytest.fixture
+def data_path(tmp_path):
+    previous, settings.data_path = settings.data_path, str(tmp_path / "data")
+    (tmp_path / "data" / "documents").mkdir(parents=True)
+    yield tmp_path / "data"
+    settings.data_path = previous
+
+
+def _write_pdf(path):
+    doc = pymupdf.open()
+    doc.new_page()
+    path.write_bytes(doc.tobytes())
+
+
+class TestDocumentEndpoint:
+    def test_serves_document(self, client, data_path):
+        _write_pdf(data_path / "documents" / "doc.pdf")
+        response = client.get("/documents/doc.pdf")
+        assert response.status_code == 200
+
+    def test_link_outside_documents_returns_404(self, client, data_path, tmp_path):
+        _write_pdf(tmp_path / "outside.pdf")
+        (data_path / "documents" / "doc.pdf").symlink_to(tmp_path / "outside.pdf")
+        response = client.get("/documents/doc.pdf")
+        assert response.status_code == 404

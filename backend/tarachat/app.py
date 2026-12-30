@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -99,11 +100,12 @@ async def get_document(
     highlights: list[str] = Query([], alias="hl", description="Text to highlight"),
 ):
     """Serve a PDF with optional page selection and text highlighting."""
-    pdf_path = Path(settings.data_path) / "documents" / filename
-    if not pdf_path.is_file():
+    documents = os.path.realpath(os.path.join(settings.data_path, "documents"))
+    pdf_path = os.path.realpath(os.path.join(documents, filename))
+    if not pdf_path.startswith(documents + os.sep) or not os.path.isfile(pdf_path):
         return Response(status_code=404, content="Document not found")
 
-    content = pdf.serve(pdf_path, page=page, highlights=highlights)
+    content = pdf.serve(Path(pdf_path), page=page, highlights=highlights)
     return Response(
         content=content,
         media_type="application/pdf",
