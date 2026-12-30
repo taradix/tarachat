@@ -50,7 +50,7 @@ On nibbler, ``.env`` sets the passphrase and the two other hosts' repositories:
 .. code-block:: text
 
     BORG_PASSPHRASE=<long random string>
-    BORGMATIC_REPOSITORY_LOCAL=ssh://root@192.168.86.20:2222/repositories/nibbler/tarachat
+    BORGMATIC_REPOSITORY_LOCAL=ssh://root@192.168.86.10:2222/repositories/nibbler/tarachat
     BORGMATIC_REPOSITORY_OFFSITE=ssh://root@morbo.taram.ca:2222/repositories/nibbler/tarachat
 
 To restore, stop the backend, restore ``documents.db``, the documents and the
