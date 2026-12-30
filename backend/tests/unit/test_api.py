@@ -68,3 +68,15 @@ class TestChatEndpoint:
     def test_chat_missing_message_returns_422(self, client):
         response = client.post("/chat", json={})
         assert response.status_code == 422
+
+
+class TestCors:
+    def test_allows_configured_origin(self, client):
+        response = client.options(
+            "/chat",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
