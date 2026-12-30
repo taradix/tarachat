@@ -71,7 +71,7 @@ services:
     extends: borgmatic-init
 
   borgmatic-init:
-    image: ghcr.io/taradix/borgmatic:main@sha256:3f1dc389d746d518a2b665ba9ecace2c1d12d56e628d0f995a45f4976ead4378
+    image: ghcr.io/taradix/borgmatic:main@sha256:c136aaaebb66720046e60819d2e123f7676ccce514075748a296d680bdb8f8bd
     volumes:
       - ./borgmatic/config.yaml:/etc/borgmatic/config.yaml:ro
       - backend-data:/backup/backend-data
