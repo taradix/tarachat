@@ -32,6 +32,40 @@ Deploy:
 
     make deploy
 
+Backups
+-------
+
+`Borgmatic <https://torsion.org/borgmatic/>`_ backs up the uploaded documents,
+``documents.db``, and the vector store, since the backend doesn't rebuild it
+from ``documents.db`` on its own.
+
+It backs up before the backend starts, and every night at ``BORGMATIC_HOUR``
+(01:00 by default) in ``TZ``, to the ``borgmatic-repository`` volume and, in
+production, to two other hosts. It keeps archives for 7 days, 4 weeks and 6
+months. They're encrypted with ``BORG_PASSPHRASE``, so keep a copy of it, and
+of ``.env``, somewhere safe.
+
+On nibbler, ``.env`` sets the passphrase and the two other hosts' repositories:
+
+.. code-block:: text
+
+    BORG_PASSPHRASE=<long random string>
+    BORGMATIC_REPOSITORY_LOCAL=ssh://root@192.168.86.20:2222/repositories/nibbler/tarachat
+    BORGMATIC_REPOSITORY_OFFSITE=ssh://root@morbo.taram.ca:2222/repositories/nibbler/tarachat
+
+To restore, stop the backend, restore ``documents.db``, the documents and the
+vector store, then start the backend again:
+
+.. code-block:: text
+
+    docker compose stop nginx backend
+    docker compose exec borgmatic borgmatic restore --repository volume --archive latest
+    docker compose run --rm --no-deps \
+        --volume backend-docs:/backup/backend-docs \
+        --entrypoint borgmatic borgmatic \
+        extract --repository volume --archive latest --path backup --destination /
+    docker compose start backend nginx
+
 Monitoring
 ----------
 

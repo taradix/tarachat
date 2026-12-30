@@ -10,6 +10,8 @@ services:
     image: ghcr.io/taradix/tarachat-backend:${IMAGE_TAG:-dev}
     build: backend
     depends_on:
+      borgmatic-init:
+        condition: service_completed_successfully
       ollama:
         condition: service_healthy
     volumes:
@@ -60,6 +62,29 @@ services:
         aliases:
           - tarachat-blackbox-exporter
     restart: always
+
+  borgmatic:
+    environment:
+      CRON: 0 ${BORGMATIC_HOUR:-1} * * *
+    entrypoint: [ /init ]
+    restart: always
+    extends: borgmatic-init
+
+  borgmatic-init:
+    image: ghcr.io/taradix/borgmatic:main@sha256:8f7cb19807b5fbc3e999f06005386a377608edb211f71f4fee919f593d00ed16
+    volumes:
+      - ./borgmatic/config.yaml:/etc/borgmatic/config.yaml:ro
+      - backend-data:/backup/backend-data
+      - backend-docs:/backup/backend-docs:ro
+      - borgmatic-repository:/repository
+      - borgmatic-borg-config:/root/.config/borg
+      - borgmatic-borg-cache:/root/.cache/borg
+      - borgmatic-state:/root/.local/state/borgmatic
+    environment:
+      BORG_PASSPHRASE: ${BORG_PASSPHRASE}
+      TZ: ${TZ:-UTC}
+    entrypoint: [ borgmatic-init ]
+    restart: "no"
 
   frontend:
     image: ghcr.io/taradix/tarachat-frontend:${IMAGE_TAG:-dev}
@@ -168,5 +193,9 @@ volumes:
   backend-cache:
   backend-data:
   backend-docs:
+  borgmatic-borg-cache:
+  borgmatic-borg-config:
+  borgmatic-repository:
+  borgmatic-state:
   ollama-models:
   prometheus-data:
