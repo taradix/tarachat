@@ -75,7 +75,7 @@ services:
     volumes:
       - ./borgmatic/config.yaml:/etc/borgmatic/config.yaml:ro
       - backend-data:/backup/backend-data
-      - backend-docs:/backup/backend-docs:ro
+      - backend-docs:/backup/backend-docs
       - borgmatic-repository:/repository
       - borgmatic-borg-config:/root/.config/borg
       - borgmatic-borg-cache:/root/.cache/borg

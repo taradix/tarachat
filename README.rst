@@ -60,10 +60,7 @@ vector store, then start the backend again:
 
     docker compose stop nginx backend
     docker compose exec borgmatic borgmatic restore --repository volume --archive latest
-    docker compose run --rm --no-deps \
-        --volume backend-docs:/backup/backend-docs \
-        --entrypoint borgmatic borgmatic \
-        extract --repository volume --archive latest --path backup --destination /
+    docker compose exec borgmatic borgmatic extract --repository volume --archive latest --path backup --destination /
     docker compose start backend nginx
 
 Monitoring

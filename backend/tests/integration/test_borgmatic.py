@@ -16,17 +16,9 @@ def sqlite(service, sql):
     return docker.exec_(service.name).with_command("sqlite3", "/backup/backend-data/documents.db", sql).execute()
 
 
-def run_with_docs(compose_server, *command):
-    """Run a command in a new borgmatic container, with backend-docs writable, like the README's restore."""
-    return (
-        compose_server("crond: crond")
-        .compose(docker)
-        .run("borgmatic")
-        .with_remove()
-        .with_optionals("--no-deps", "--volume", "backend-docs:/backup/backend-docs", "--entrypoint", command[0])
-        .with_command(*command[1:])
-        .execute(stdout=PIPE, text=True)
-    )
+def shell(service, command):
+    """Run a shell command in the service."""
+    return docker.exec_(service.name).with_command("sh", "-c", command).execute()
 
 
 def test_borgmatic_restore_database(borgmatic_service):
@@ -44,18 +36,15 @@ def test_borgmatic_restore_database(borgmatic_service):
     assert sqlite(borgmatic_service, "SELECT content FROM documents WHERE id = 'restore-test'").strip() == "content"
 
 
-def test_borgmatic_restore_document(borgmatic_service, compose_server):
-    """Extracting the latest archive should bring back a deleted uploaded document."""
-    run_with_docs(compose_server, "sh", "-c", "echo content > /backup/backend-docs/restore-test.pdf")
+def test_borgmatic_restore_document(borgmatic_service):
+    """Extracting the latest archive, like the README's restore, should bring back a deleted uploaded document."""
+    shell(borgmatic_service, "echo content > /backup/backend-docs/restore-test.pdf")
     borgmatic(borgmatic_service, "create")
-    run_with_docs(compose_server, "rm", "/backup/backend-docs/restore-test.pdf")
+    shell(borgmatic_service, "rm /backup/backend-docs/restore-test.pdf")
 
-    run_with_docs(
-        compose_server,
-        "borgmatic", "extract", "--repository", "volume", "--archive", "latest", "--path", "backup", "--destination", "/",
-    )
+    borgmatic(borgmatic_service, "extract", "--repository", "volume", "--archive", "latest", "--path", "backup", "--destination", "/")
 
-    assert run_with_docs(compose_server, "cat", "/backup/backend-docs/restore-test.pdf").stdout == "content\n"
+    assert shell(borgmatic_service, "cat /backup/backend-docs/restore-test.pdf") == "content\n"
 
 
 @pytest.fixture(scope="module")
