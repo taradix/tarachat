@@ -144,10 +144,11 @@ services:
     restart: always
 
   ollama:
-    image: dustynv/ollama:r36.4.0@sha256:f7d11166cc3b0d9a346b1e324438e75ae6954f8cf8e208760c7fa11fb7296968
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
     volumes:
       - ollama-models:/data/models/ollama/models
     environment:
+      JETSON_JETPACK: "6"
       NVIDIA_VISIBLE_DEVICES: all
       OLLAMA_HOST: 0.0.0.0:11434
       OLLAMA_MODELS: /data/models/ollama/models
@@ -155,10 +156,9 @@ services:
       default:
         aliases:
           - tarachat-ollama
-    command: ollama serve
     restart: always
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      test: ["CMD", "ollama", "list"]
       start_period: 30s
       interval: 10s
       timeout: 5s
