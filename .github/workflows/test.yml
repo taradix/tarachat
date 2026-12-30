@@ -6,20 +6,26 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+permissions: {}
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node environment
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@cc681d4865c63525d079d18f7495fd7dd6f3b155 # v5
+        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
         with:
           extras: check
           working-directory: backend
@@ -40,12 +46,13 @@ jobs:
       IMAGE_TAG: ${{ github.sha }}-candidate
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: true
+          persist-credentials: false
 
       - name: Build images
-        uses: taradix/.github/actions/build-images@cc681d4865c63525d079d18f7495fd7dd6f3b155 # v5
+        uses: taradix/.github/actions/build-images@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
         with:
           output: ${{ github.event_name == 'push' && 'registry' || 'cacheonly' }}
 
@@ -53,17 +60,20 @@ jobs:
   # integration tests only start nginx and certbot.
   backend-test:
     runs-on: ubuntu-26.04-arm
+    permissions:
+      contents: read
     env:
       IMAGE_TAG: ${{ github.sha }}
       PYTEST_ADDOPTS: --compose-no-build
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: true
+          persist-credentials: false
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@cc681d4865c63525d079d18f7495fd7dd6f3b155 # v5
+        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
         with:
           extras: test
           working-directory: backend
@@ -77,7 +87,7 @@ jobs:
         run: make coverage
 
       - name: Upload HTML report on failure
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: backend-report
           path: backend/htmlcov
@@ -85,12 +95,16 @@ jobs:
 
   frontend-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node environment
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
 
@@ -99,7 +113,7 @@ jobs:
         run: make coverage
 
       - name: Upload HTML report on failure
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: frontend-report
           path: frontend/coverage
@@ -114,15 +128,17 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/promote-images.yml@cc681d4865c63525d079d18f7495fd7dd6f3b155 # v5
+    uses: taradix/.github/.github/workflows/promote-images.yml@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
     with:
       from: ${{ github.sha }}-candidate
 
   server-deploy:
     if: github.event_name == 'push'
     needs: [check, backend-test, frontend-test, promote]
+    permissions:
+      contents: read
     uses: ./.github/workflows/server-deploy.yml
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit]
 
   security-scan:
     if: github.event_name == 'push'
