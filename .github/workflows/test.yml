@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened]
+  schedule:
+    - cron: "30 12 * * 1"
 
 permissions: {}
 
@@ -25,7 +27,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
         with:
           extras: check
           working-directory: backend
@@ -52,9 +54,10 @@ jobs:
           persist-credentials: false
 
       - name: Build images
-        uses: taradix/.github/actions/build-images@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/build-images@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
         with:
-          output: ${{ github.event_name == 'push' && 'registry' || 'cacheonly' }}
+          no-cache: ${{ github.event_name == 'schedule' }}
+          output: ${{ github.event_name != 'pull_request' && 'registry' || 'cacheonly' }}
 
   # On ARM64 too, like production. With --compose-no-build, so nothing builds: the
   # integration tests only start nginx and certbot.
@@ -73,7 +76,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python environment
-        uses: taradix/.github/actions/setup-uv-env@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+        uses: taradix/.github/actions/setup-uv-env@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
         with:
           extras: test
           working-directory: backend
@@ -123,17 +126,17 @@ jobs:
   # server-deploy. A failed job leaves them for a re-run, and cleanup-images
   # deletes them after 30 days, GitHub's re-run window.
   promote:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     needs: [images, check, backend-test, frontend-test]
     permissions:
       contents: read
       packages: write
-    uses: taradix/.github/.github/workflows/promote-images.yml@6f1b4cd8b33bbc492f09445a97911c357506ed48 # v5
+    uses: taradix/.github/.github/workflows/promote-images.yml@66cdb935cf25ccbd06150e88a06fdec4b6f4f8a8 # v5
     with:
       from: ${{ github.sha }}-candidate
 
   server-deploy:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     needs: [check, backend-test, frontend-test, promote]
     permissions:
       contents: read
@@ -141,7 +144,7 @@ jobs:
     secrets: inherit # zizmor: ignore[secrets-inherit]
 
   security-scan:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     needs: promote
     permissions:
       contents: read
