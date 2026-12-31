@@ -66,6 +66,7 @@ def test_nginx_omits_deprecated_xss_protection(nginx_client):
 def test_nginx_accepts_proxy_protocol(nginx_service):
     """The nginx service should serve HTTPS after a PROXY protocol header on 8443."""
     context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
     with socket.create_connection((nginx_service.ip, 8443), timeout=10) as sock:
