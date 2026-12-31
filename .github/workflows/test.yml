@@ -59,6 +59,10 @@ jobs:
           no-cache: ${{ github.event_name == 'schedule' }}
           output: ${{ github.event_name != 'pull_request' && 'registry' || 'cacheonly' }}
 
+      - name: Scan images
+        if: github.event_name != 'pull_request'
+        uses: taradix/.github/actions/scan-images@e014ebea4a15ce9b67ad097dd14e433047a2491b # v5
+
   # On ARM64 too, like production. With --compose-no-build, so nothing builds: the
   # integration tests only start nginx and certbot.
   backend-test:
