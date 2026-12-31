@@ -1,0 +1,4 @@
+vulnerabilities:
+  - id: CVE-2026-24747
+    statement: torch 2.10.0 has the fix, but torch comes from the Jetson base dustynv/pytorch:2.7-r36.4.0-cu128-24.04, the newest. tarachat loads no untrusted checkpoints. Until a newer Jetson base, tested on the Jetson.
+    expired_at: 2027-03-31
